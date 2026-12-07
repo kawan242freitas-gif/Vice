@@ -2,6 +2,11 @@ name: Publish POLCORD desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Tag da release a publicar
+        required: false
+        default: ''
   push:
     tags:
       - 'desktop-v*'
@@ -31,11 +36,11 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: .
-          tagName: ${{ github.ref_name }}
-          releaseName: POLCORD ${{ github.ref_name }}
+          tagName: ${{ inputs.release_tag || github.ref_name }}
+          releaseName: POLCORD ${{ inputs.release_tag || github.ref_name }}
           releaseBody: Atualização automática do POLCORD.
           releaseDraft: false
           prerelease: false
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
           updaterJsonPreferNsis: true
           args: --bundles nsis
