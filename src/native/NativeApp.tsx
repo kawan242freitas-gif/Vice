@@ -13,12 +13,16 @@ import {
   ChevronRight,
   Circle,
   Compass,
+  CreditCard,
   FilePlus2,
   Gift,
   Gamepad2,
   Gem,
   Heart,
   Headphones,
+  Keyboard,
+  Link2,
+  LogOut,
   Home,
   Download,
   LoaderCircle,
@@ -38,7 +42,9 @@ import {
   Smile,
   Sparkles,
   Star,
+  ShieldCheck,
   Upload,
+  UserRound,
   UserPlus,
   UsersRound,
   Video,
@@ -324,6 +330,103 @@ function DirectProfilePanel({ contact }: { contact: string }) {
   )
 }
 
+type SettingsSection = 'Minha conta' | 'Editar perfil' | 'Privacidade e segurança' | 'Notificações' | 'Voz e vídeo' | 'Aparência' | 'Acessibilidade' | 'Idioma e horário' | 'Jogos registrados' | 'Conexões' | 'Atalhos do teclado' | 'Nitro'
+
+const settingsGroups: { title: string; items: { label: SettingsSection; icon: LucideIcon }[] }[] = [
+  { title: 'Conta', items: [{ label: 'Minha conta', icon: UserRound }, { label: 'Editar perfil', icon: UsersRound }, { label: 'Privacidade e segurança', icon: ShieldCheck }] },
+  { title: 'Aplicativo', items: [{ label: 'Notificações', icon: Bell }, { label: 'Voz e vídeo', icon: Volume2 }, { label: 'Aparência', icon: Palette }, { label: 'Acessibilidade', icon: SlidersHorizontal }, { label: 'Idioma e horário', icon: Compass }] },
+  { title: 'Atividade', items: [{ label: 'Jogos registrados', icon: Gamepad2 }, { label: 'Conexões', icon: Link2 }, { label: 'Atalhos do teclado', icon: Keyboard }] },
+  { title: 'Cobrança', items: [{ label: 'Nitro', icon: Gem }] },
+]
+
+function SettingsAccountContent() {
+  return (
+    <>
+      <div className="native-settings-card native-settings-profile-card">
+        <Avatar initials="S" online size="large" />
+        <div className="native-settings-profile-copy"><strong>SUBLIME</strong><span>sublime</span><small>Disponível para conversar e jogar.</small></div>
+        <button className="native-settings-secondary-button">Editar perfil</button>
+      </div>
+
+      <section className="native-settings-card">
+        <h3>Informações da conta</h3>
+        <div className="native-settings-row"><div><strong>Nome de usuário</strong><span>SUBLIME</span></div><button className="native-settings-secondary-button">Editar</button></div>
+        <div className="native-settings-row"><div><strong>E-mail</strong><span>••••••••@example.com</span></div><button className="native-settings-secondary-button">Mostrar</button></div>
+        <div className="native-settings-row"><div><strong>Telefone</strong><span>Não adicionado</span></div><button className="native-settings-secondary-button">Adicionar</button></div>
+      </section>
+
+      <section className="native-settings-card">
+        <h3>Senha e segurança</h3>
+        <div className="native-settings-row"><div><strong>Senha</strong><span>Proteja sua conta com uma senha forte.</span></div><button className="native-settings-secondary-button">Mudar senha</button></div>
+        <div className="native-settings-row"><div><strong>Autenticação multifatorial</strong><span>Adicione uma camada extra de segurança.</span></div><button className="native-settings-secondary-button">Configurar</button></div>
+      </section>
+
+      <section className="native-settings-card native-settings-danger-card">
+        <h3>Status da conta</h3>
+        <div className="native-settings-row"><div><strong>Desativar conta</strong><span>Pause sua conta temporariamente.</span></div><button className="native-settings-danger-button">Desativar</button></div>
+        <div className="native-settings-row"><div><strong>Excluir conta</strong><span>Encerre sua conta permanentemente.</span></div><button className="native-settings-danger-button">Excluir</button></div>
+      </section>
+    </>
+  )
+}
+
+function SettingsGenericContent({ section }: { section: SettingsSection }) {
+  const descriptions: Record<SettingsSection, string> = {
+    'Minha conta': 'Gerencie suas informações pessoais e a segurança da sua conta.',
+    'Editar perfil': 'Personalize como você aparece para outras pessoas no POLCORD.',
+    'Privacidade e segurança': 'Controle quem pode entrar em contato com você e como seus dados são usados.',
+    Notificações: 'Escolha quando o POLCORD deve avisar você.',
+    'Voz e vídeo': 'Configure entrada, saída e qualidade das suas chamadas.',
+    Aparência: 'Ajuste o tema, a densidade e a aparência do aplicativo.',
+    Acessibilidade: 'Personalize animações, contraste e recursos de acessibilidade.',
+    'Idioma e horário': 'Escolha o idioma e o formato de data do aplicativo.',
+    'Jogos registrados': 'Gerencie os jogos reconhecidos pelo POLCORD.',
+    Conexões: 'Veja e gerencie contas conectadas.',
+    'Atalhos do teclado': 'Configure atalhos para ações frequentes.',
+    Nitro: 'Confira os benefícios e a assinatura do POLCORD Nitro.',
+  }
+  return (
+    <>
+      <p className="native-settings-description">{descriptions[section]}</p>
+      <section className="native-settings-card">
+        <h3>Preferências</h3>
+        <div className="native-settings-row"><div><strong>Ativar esta seção</strong><span>Use as opções de {section.toLowerCase()} no aplicativo.</span></div><button className="native-settings-toggle is-on" aria-label="Ativado"><span /></button></div>
+        <div className="native-settings-row"><div><strong>Mostrar confirmações</strong><span>Peça confirmação antes de aplicar mudanças importantes.</span></div><button className="native-settings-toggle" aria-label="Desativado"><span /></button></div>
+      </section>
+      <section className="native-settings-card">
+        <h3>Atalhos rápidos</h3>
+        <div className="native-settings-row"><div><strong>Restaurar padrão</strong><span>Volte às preferências recomendadas do POLCORD.</span></div><button className="native-settings-secondary-button">Restaurar</button></div>
+      </section>
+    </>
+  )
+}
+
+function SettingsView({ onClose }: { onClose: () => void }) {
+  const [section, setSection] = useState<SettingsSection>('Minha conta')
+  const [search, setSearch] = useState('')
+  const normalizedSearch = search.trim().toLowerCase()
+  const visibleGroups = settingsGroups.map((group) => ({ ...group, items: group.items.filter((item) => !normalizedSearch || item.label.toLowerCase().includes(normalizedSearch)) })).filter((group) => group.items.length)
+
+  return (
+    <section className="native-settings-page" aria-label="Configurações do usuário">
+      <aside className="native-settings-sidebar">
+        <div className="native-settings-sidebar-title"><Settings size={18} /><strong>Configurações do usuário</strong></div>
+        <label className="native-settings-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar" aria-label="Buscar nas configurações" /></label>
+        <nav className="native-settings-nav" aria-label="Páginas de configurações">
+          {visibleGroups.map((group) => <div className="native-settings-group" key={group.title}><span>{group.title}</span>{group.items.map(({ label, icon: Icon }) => <button key={label} className={section === label ? 'is-active' : ''} onClick={() => setSection(label)}><Icon size={16} /><span>{label}</span></button>)}</div>)}
+        </nav>
+        <button className="native-settings-logout"><LogOut size={16} />Sair</button>
+      </aside>
+      <div className="native-settings-content">
+        <div className="native-settings-content-inner">
+          <header className="native-settings-header"><div><span className="native-settings-eyebrow">Configurações do usuário</span><h1>{section}</h1></div><button className="native-settings-close" onClick={onClose} aria-label="Fechar configurações" title="Fechar configurações"><X size={18} /></button></header>
+          {section === 'Minha conta' ? <SettingsAccountContent /> : <SettingsGenericContent section={section} />}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function NativeApp() {
   const [activeServer, setActiveServer] = useState('Início')
   const [activeMenu, setActiveMenu] = useState('Amigos')
@@ -333,6 +436,7 @@ export default function NativeApp() {
   const [activeDm, setActiveDm] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
   const [showAddFriend, setShowAddFriend] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
 
@@ -389,7 +493,7 @@ export default function NativeApp() {
           <button className="native-window-control native-window-control--close" aria-label="Fechar" onClick={() => void getCurrentWindow().close()}><Circle size={13} fill="currentColor" strokeWidth={2} /></button>
         </div>
       </div>
-      <div className={`native-shell${activeMenu === 'Página do Nitro' ? ' native-shell--nitro' : ''}`}>
+      <div className={`native-shell${activeMenu === 'Página do Nitro' ? ' native-shell--nitro' : ''}${settingsOpen ? ' native-shell--settings' : ''}`}>
       <aside className="native-server-rail" aria-label="Navegação principal">
         <div className="native-rail-logo" aria-label="POLCORD">P</div>
         <div className="native-rail-separator" />
@@ -411,7 +515,7 @@ export default function NativeApp() {
         </div>
         <nav className="native-menu" aria-label="Menu do usuário">
           {menuButtons.map(({ label, icon: Icon, badge }) => (
-            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend && !activeDm ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false); setActiveDm(null) }}>
+            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend && !activeDm && !settingsOpen ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false); setActiveDm(null); setSettingsOpen(false) }}>
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
               {badge && <small>{badge}</small>}
@@ -426,7 +530,7 @@ export default function NativeApp() {
         </div>
         <div className="native-dm-list">
           {['Jack', 'lovely', 'Brava Loja', 'babyano', 'JPOA', 'Discord', 'abreu', 'Barbie'].map((name, index) => (
-            <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false) }}>
+            <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false); setSettingsOpen(false) }}>
               <Avatar initials={name.slice(0, 2).toUpperCase()} online={index % 3 === 0} size="small" />
               <span>{name}</span>
               {index === 5 && <b>OFICIAL</b>}
@@ -443,13 +547,13 @@ export default function NativeApp() {
             </button>
             <button className="native-dock-action" aria-label="Configurações de áudio"><ChevronDown size={16} /></button>
             <button className="native-dock-action" aria-label="Desativar som"><Headphones size={17} /></button>
-            <button className="native-dock-action" aria-label="Configurações"><Settings size={18} /></button>
+            <button className={`native-dock-action${settingsOpen ? ' is-active' : ''}`} aria-label="Configurações" onClick={() => { setSettingsOpen(true); setActiveDm(null); setShowAddFriend(false) }}><Settings size={18} /></button>
           </div>
         </div>
       </aside>
 
-      <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}`}>
-        {activeMenu === 'Página do Nitro' ? <NitroView /> : activeDm ? <DirectMessageView contact={activeDm} /> : showAddFriend ? <>
+      <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}${settingsOpen ? ' native-main--settings' : ''}`}>
+        {settingsOpen ? <SettingsView onClose={() => setSettingsOpen(false)} /> : activeMenu === 'Página do Nitro' ? <NitroView /> : activeDm ? <DirectMessageView contact={activeDm} /> : showAddFriend ? <>
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
@@ -498,7 +602,7 @@ export default function NativeApp() {
         </>}
       </main>
 
-      {activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} /> : <aside className="native-active-panel">
+      {!settingsOpen && activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} /> : <aside className="native-active-panel">
         <div className="native-active-heading"><strong>Ativo agora</strong><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
         <div className="native-active-list">
           {activeCards.map((card) => (
