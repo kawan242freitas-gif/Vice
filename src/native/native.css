@@ -49,6 +49,7 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-dm-list { min-height: 0; overflow: hidden; padding: 0 8px; background: #08090b; }
 .native-dm-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 8px; border-radius: 7px; background: transparent; color: #9da0ab; text-align: left; }
 .native-dm-row:hover { background: #23252c; color: #fff; }
+.native-dm-row.is-active { background: #2a2c33; color: #fff; }
 .native-dm-row b { margin-left: auto; padding: 2px 5px; border-radius: 4px; background: #5b68ef; color: white; font-size: 8px; }
 
 .native-avatar { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #495166, #242833); color: #e9ebf2; font-size: 11px; font-weight: 800; }
@@ -134,6 +135,57 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-friend-actions svg { width: 34px; height: 34px; padding: 8px; border-radius: 50%; transition: background .16s, color .16s; }
 .native-friend-row:hover .native-friend-actions svg, .native-friend-row.is-selected .native-friend-actions svg { background: #08090b; color: #cdd1dc; }
 .native-empty { padding: 48px 0; color: #848894; text-align: center; }
+
+.native-direct-page { display: flex; min-width: 0; height: 100%; flex-direction: column; background: #08090b; }
+.native-direct-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 64px; padding: 0 18px; border-bottom: 1px solid #25272d; }
+.native-direct-contact { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.native-direct-contact > div { display: grid; gap: 2px; }
+.native-direct-contact strong { color: #f1f2f5; font-size: 13px; }
+.native-direct-contact span { color: #858995; font-size: 11px; }
+.native-direct-actions { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.native-direct-actions > button, .native-direct-composer-actions button { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 7px; background: transparent; color: #aeb2bd; }
+.native-direct-actions > button:hover, .native-direct-composer-actions button:hover { background: #24262e; color: #fff; }
+.native-direct-search { display: flex; align-items: center; gap: 7px; width: 218px; height: 32px; margin-left: 5px; padding: 0 9px; border: 1px solid #2f323a; border-radius: 7px; background: #14161b; color: #9196a2; }
+.native-direct-search:focus-within { border-color: #5865f2; }
+.native-direct-search input { min-width: 0; flex: 1; height: 100%; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: #e9eaf0; font-size: 11px; box-shadow: none !important; }
+.native-direct-messages { min-height: 0; flex: 1; overflow: auto; padding: 24px 18px 18px; scrollbar-color: #393c45 transparent; }
+.native-direct-welcome { padding: 4px 0 20px; }
+.native-direct-welcome h1 { margin: 11px 0 5px; color: #f1f2f5; font-size: 22px; }
+.native-direct-welcome p { margin: 0; color: #969aa6; font-size: 12px; }
+.native-direct-date { display: flex; align-items: center; gap: 12px; margin: 4px 0 13px; color: #858995; font-size: 11px; }
+.native-direct-date::before, .native-direct-date::after { height: 1px; flex: 1; background: #25272d; content: ""; }
+.native-direct-message { display: flex; align-items: flex-start; gap: 11px; padding: 8px 0; }
+.native-direct-message:hover { margin: 0 -8px; padding-right: 8px; padding-left: 8px; border-radius: 8px; background: #101217; }
+.native-direct-message-copy { min-width: 0; }
+.native-direct-message-meta { display: flex; align-items: baseline; gap: 8px; }
+.native-direct-message-meta strong { color: #e7e8ed; font-size: 12px; }
+.native-direct-message-meta span { color: #777b87; font-size: 10px; }
+.native-direct-message-copy p { margin: 4px 0 0; color: #c8cad1; font-size: 13px; line-height: 1.45; }
+.native-direct-message.is-own .native-direct-message-copy p { color: #dfe2ff; }
+.native-direct-composer { display: flex; align-items: center; gap: 7px; min-height: 54px; margin: 0 16px 14px; padding: 0 9px; border: 1px solid #30333b; border-radius: 10px; background: #111318; }
+.native-direct-composer > button { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 7px; background: transparent; color: #aeb2bd; }
+.native-direct-composer > button:hover { background: #24262e; color: #fff; }
+.native-direct-composer > input { min-width: 0; flex: 1; height: 100%; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: #eef0f4; font-size: 13px; box-shadow: none !important; }
+.native-direct-composer-actions { display: flex; gap: 1px; }
+.native-direct-composer-actions button:disabled { cursor: default; opacity: .35; }
+.native-dm-profile-panel { position: relative; min-width: 0; overflow: hidden; background: #111216; border-left: 1px solid #25272d; }
+.native-dm-profile-cover { height: 106px; background: linear-gradient(135deg, #1b1d30, #08090b 64%); }
+.native-dm-profile-avatar { position: absolute; top: 67px; left: 17px; }
+.native-dm-profile-avatar .native-avatar { border: 6px solid #111216; }
+.native-dm-profile-actions { display: flex; justify-content: flex-end; gap: 7px; padding: 12px 12px 0; }
+.native-dm-profile-actions button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #2d3037; border-radius: 50%; background: #0b0c0f; color: #c8cad2; }
+.native-dm-profile-actions button:hover { background: #252832; }
+.native-dm-profile-copy { padding: 29px 17px 0; }
+.native-dm-profile-copy h2 { margin: 0 0 3px; color: #f0f1f5; font-size: 20px; }
+.native-dm-profile-copy p { margin: 0; color: #a3a6b1; font-size: 12px; }
+.native-dm-profile-badges { display: flex; gap: 5px; margin-top: 13px; }
+.native-dm-profile-badges span { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 6px; background: #292b37; font-size: 13px; }
+.native-dm-profile-mutual { margin-top: 14px !important; line-height: 1.4; }
+.native-dm-profile-details { display: grid; gap: 7px; margin: 22px 17px 0; padding-top: 18px; border-top: 1px solid #2b2d34; }
+.native-dm-profile-details strong { color: #d9dbe2; font-size: 11px; }
+.native-dm-profile-details p { margin: 0 0 7px; color: #9da1ad; font-size: 12px; }
+.native-dm-profile-button { position: absolute; right: 17px; bottom: 17px; left: 17px; height: 40px; border: 1px solid #363943; border-radius: 8px; background: #22242b; color: #e2e3e8; font-size: 12px; font-weight: 700; }
+.native-dm-profile-button:hover { background: #2d3039; }
 
 .native-active-panel { min-width: 0; padding: 0 16px; overflow: hidden; background: #0c0d10; border-left: 1px solid #25272d; }
 .native-active-heading { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid #25272d; color: #e4e5e9; }

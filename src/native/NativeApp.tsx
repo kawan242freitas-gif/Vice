@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Circle,
   Compass,
+  FilePlus2,
   Gift,
   Gamepad2,
   Gem,
@@ -27,15 +28,20 @@ import {
   MoreVertical,
   Plus,
   Palette,
+  Phone,
+  Pin,
   Play,
   Search,
   Settings,
   ShoppingBag,
   SlidersHorizontal,
+  Smile,
   Sparkles,
   Star,
   Upload,
+  UserPlus,
   UsersRound,
+  Video,
   Volume2,
   WandSparkles,
   X,
@@ -250,12 +256,81 @@ function AddFriendView() {
   )
 }
 
+type DirectMessage = { author: string; text: string; time: string; own?: boolean }
+
+function DirectMessageView({ contact }: { contact: string }) {
+  const initials = contact.slice(0, 2).toUpperCase()
+  const [draft, setDraft] = useState('')
+  const [messages, setMessages] = useState<DirectMessage[]>([
+    { author: contact, text: 'Oi! Tudo bem por aí?', time: 'Ontem às 20:41' },
+    { author: 'Sublime', text: 'Tudo certo! O que você está fazendo?', time: 'Ontem às 20:42', own: true },
+    { author: contact, text: 'Preciso de você pra terminar a parte da agenda.', time: 'Ontem às 20:43' },
+    { author: 'Sublime', text: 'Pode deixar, vou olhar isso agora.', time: 'Ontem às 20:45', own: true },
+  ])
+
+  const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const text = draft.trim()
+    if (!text) return
+    setMessages((current) => [...current, { author: 'Sublime', text, time: 'Agora', own: true }])
+    setDraft('')
+  }
+
+  return (
+    <section className="native-direct-page" aria-label={`Conversa direta com ${contact}`}>
+      <header className="native-direct-header">
+        <div className="native-direct-contact"><Avatar initials={initials} online size="small" /><div><strong>{contact.toUpperCase()}</strong><span>{contact.toLowerCase()}zin1065</span></div></div>
+        <div className="native-direct-actions">
+          <button aria-label="Iniciar chamada"><Phone size={18} /></button>
+          <button aria-label="Iniciar vídeo"><Video size={18} /></button>
+          <button aria-label="Fixar conversa"><Pin size={18} /></button>
+          <button aria-label="Adicionar amigo"><UserPlus size={18} /></button>
+          <button aria-label="Adicionar grupo"><UsersRound size={18} /></button>
+          <label className="native-direct-search"><input placeholder={`Buscar ${contact.toLowerCase()}zin1065`} aria-label="Buscar na conversa" /><Search size={17} /></label>
+        </div>
+      </header>
+
+      <div className="native-direct-messages">
+        <div className="native-direct-welcome"><Avatar initials={initials} size="large" /><h1>{contact}</h1><p>Este é o começo da sua conversa direta.</p></div>
+        <div className="native-direct-date"><span>1 de dezembro de 2026</span></div>
+        {messages.map((message, index) => (
+          <article className={`native-direct-message${message.own ? ' is-own' : ''}`} key={`${message.time}-${index}`}>
+            <Avatar initials={message.own ? 'S' : initials} online={message.own} size="medium" />
+            <div className="native-direct-message-copy"><div className="native-direct-message-meta"><strong>{message.author}</strong><span>{message.time}</span></div><p>{message.text}</p></div>
+          </article>
+        ))}
+      </div>
+
+      <form className="native-direct-composer" onSubmit={sendMessage}>
+        <button type="button" aria-label="Adicionar anexo"><Plus size={20} /></button>
+        <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Conversar em @${contact}`} aria-label={`Mensagem para ${contact}`} />
+        <div className="native-direct-composer-actions"><button type="button" aria-label="Enviar presente"><Gift size={18} /></button><button type="button" aria-label="Adicionar arquivo"><FilePlus2 size={18} /></button><button type="button" aria-label="Adicionar emoji"><Smile size={18} /></button><button type="submit" aria-label="Enviar mensagem" disabled={!draft.trim()}><Sparkles size={18} /></button></div>
+      </form>
+    </section>
+  )
+}
+
+function DirectProfilePanel({ contact }: { contact: string }) {
+  const initials = contact.slice(0, 2).toUpperCase()
+  return (
+    <aside className="native-dm-profile-panel">
+      <div className="native-dm-profile-cover" />
+      <div className="native-dm-profile-avatar"><Avatar initials={initials} online size="large" /></div>
+      <div className="native-dm-profile-actions"><button aria-label="Adicionar amigo"><UserPlus size={16} /></button><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
+      <div className="native-dm-profile-copy"><h2>{contact.toUpperCase()}</h2><p>{contact.toLowerCase()}zin1065</p><div className="native-dm-profile-badges"><span>🎮</span><span>⚔️</span><span>💻</span><span>♟</span></div><p className="native-dm-profile-mutual">👥 6 amigos mútuos&nbsp; · &nbsp;5 servidores mútuos</p></div>
+      <div className="native-dm-profile-details"><strong>Sobre mim</strong><p>Disponível para conversar e jogar.</p><strong>Membro desde</strong><p>8 de mai. de 2018</p></div>
+      <button className="native-dm-profile-button">Ver Perfil Completo</button>
+    </aside>
+  )
+}
+
 export default function NativeApp() {
   const [activeServer, setActiveServer] = useState('Início')
   const [activeMenu, setActiveMenu] = useState('Amigos')
   const [filter, setFilter] = useState('Todos')
   const [query, setQuery] = useState('')
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null)
+  const [activeDm, setActiveDm] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
   const [showAddFriend, setShowAddFriend] = useState(false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
@@ -336,7 +411,7 @@ export default function NativeApp() {
         </div>
         <nav className="native-menu" aria-label="Menu do usuário">
           {menuButtons.map(({ label, icon: Icon, badge }) => (
-            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false) }}>
+            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend && !activeDm ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false); setActiveDm(null) }}>
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
               {badge && <small>{badge}</small>}
@@ -351,7 +426,7 @@ export default function NativeApp() {
         </div>
         <div className="native-dm-list">
           {['Jack', 'lovely', 'Brava Loja', 'babyano', 'JPOA', 'Discord', 'abreu', 'Barbie'].map((name, index) => (
-            <button className="native-dm-row" key={name}>
+            <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false) }}>
               <Avatar initials={name.slice(0, 2).toUpperCase()} online={index % 3 === 0} size="small" />
               <span>{name}</span>
               {index === 5 && <b>OFICIAL</b>}
@@ -374,12 +449,11 @@ export default function NativeApp() {
       </aside>
 
       <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}`}>
-        {activeMenu === 'Página do Nitro' ? <NitroView /> : showAddFriend ? <>
+        {activeMenu === 'Página do Nitro' ? <NitroView /> : activeDm ? <DirectMessageView contact={activeDm} /> : showAddFriend ? <>
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
-            {['Disponível', 'Todos'].map((item) => <button key={item} className={filter === item ? 'is-active' : ''} onClick={() => setShowAddFriend(false)}>{item}</button>)}
-            <button className="native-add-friend is-active" onClick={() => setShowAddFriend(true)}><Plus size={15} />Adicionar amigo</button>
+            <button className="native-add-friend is-active" onClick={() => { setActiveDm(null); setShowAddFriend(true) }}><Plus size={15} />Adicionar amigo</button>
           </div>
           <div className="native-header-actions">
             <IconButton label="Caixa de entrada" icon={MessageCircle} />
@@ -393,7 +467,7 @@ export default function NativeApp() {
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
             {['Disponível', 'Todos'].map((item) => <button key={item} className={filter === item ? 'is-active' : ''} onClick={() => setFilter(item)}>{item}</button>)}
-            <button className="native-add-friend" onClick={() => setShowAddFriend(true)}><Plus size={15} />Adicionar amigo</button>
+            <button className="native-add-friend" onClick={() => { setActiveDm(null); setShowAddFriend(true) }}><Plus size={15} />Adicionar amigo</button>
           </div>
           <div className="native-header-actions">
             <IconButton label="Caixa de entrada" icon={MessageCircle} />
@@ -424,7 +498,7 @@ export default function NativeApp() {
         </>}
       </main>
 
-      {activeMenu !== 'Página do Nitro' && <aside className="native-active-panel">
+      {activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} /> : <aside className="native-active-panel">
         <div className="native-active-heading"><strong>Ativo agora</strong><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
         <div className="native-active-list">
           {activeCards.map((card) => (
@@ -435,7 +509,7 @@ export default function NativeApp() {
             </article>
           ))}
         </div>
-      </aside>}
+      </aside>)}
       </div>
     </div>
   )
