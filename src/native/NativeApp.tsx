@@ -19,6 +19,8 @@ import {
   Heart,
   Headphones,
   Home,
+  Download,
+  LoaderCircle,
   MessageCircle,
   Mic,
   MicOff,
@@ -161,7 +163,6 @@ function NitroView() {
 
   return (
     <section className="native-nitro-page" aria-label="Página do Nitro">
-      <div className="native-nitro-notice"><span>Equicord has been updated!</span><button>Restart</button><X size={16} /></div>
       <div className="native-nitro-toolbar">
         <div className="native-nitro-wordmark"><BadgeCheck size={20} fill="currentColor" /><strong>NITRO</strong></div>
         <div className="native-nitro-toolbar-actions"><button aria-label="Adicionar aos favoritos"><Heart size={17} /></button><button className="native-nitro-gift-button"><Gift size={16} />Presentear Nitro</button></div>
@@ -216,15 +217,15 @@ export default function NativeApp() {
   const [query, setQuery] = useState('')
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
+  const [isUpdating, setIsUpdating] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
           const update = await check()
-          if (!update) return
-          await update.downloadAndInstall()
-          await relaunch()
+          setUpdateAvailable(Boolean(update))
         } catch (error) {
           console.warn('Não foi possível verificar ou instalar uma atualização do POLCORD.', error)
         }
@@ -233,6 +234,25 @@ export default function NativeApp() {
 
     return () => window.clearTimeout(timer)
   }, [])
+
+  const handleUpdate = async () => {
+    if (isUpdating) return
+    setIsUpdating(true)
+    try {
+      const update = await check()
+      if (!update) {
+        setUpdateAvailable(false)
+        return
+      }
+      await update.downloadAndInstall()
+      await relaunch()
+    } catch (error) {
+      console.warn('Não foi possível instalar a atualização do POLCORD.', error)
+      setUpdateAvailable(true)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
 
   const visibleFriends = useMemo(() => {
     const normalizedQuery = query.toLowerCase().trim()
@@ -320,7 +340,11 @@ export default function NativeApp() {
             {['Disponível', 'Todos'].map((item) => <button key={item} className={filter === item ? 'is-active' : ''} onClick={() => setFilter(item)}>{item}</button>)}
             <button className="native-add-friend"><Plus size={15} />Adicionar amigo</button>
           </div>
-          <div className="native-header-actions"><IconButton label="Caixa de entrada" icon={MessageCircle} /><IconButton label="Notificações" icon={Bell} /></div>
+          <div className="native-header-actions">
+            <IconButton label="Caixa de entrada" icon={MessageCircle} />
+            {updateAvailable && <button className="native-update-button" type="button" aria-label={isUpdating ? 'Atualizando aplicativo' : 'Baixar atualização'} title={isUpdating ? 'Atualizando aplicativo' : 'Baixar atualização'} onClick={() => void handleUpdate()} disabled={isUpdating}>{isUpdating ? <LoaderCircle size={17} className="is-spinning" /> : <Download size={17} />}<span>{isUpdating ? 'Atualizando' : 'Atualizar'}</span></button>}
+            <IconButton label="Notificações" icon={Bell} />
+          </div>
         </header>
 
         <section className="native-friends-panel">

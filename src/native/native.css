@@ -81,6 +81,11 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-header-tabs .native-add-friend:hover { box-shadow: none; }
 .native-header-actions { display: flex; gap: 3px; margin-left: auto; }
 .native-header-actions .native-icon-button { width: 32px; height: 32px; }
+.native-update-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid #5967f2; border-radius: 8px; background: #5967f2; color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 4px 14px #5967f233; }
+.native-update-button:hover { background: #6d79ff; }
+.native-update-button:disabled { cursor: wait; opacity: .82; }
+.native-update-button .is-spinning { animation: native-spin .9s linear infinite; }
+@keyframes native-spin { to { transform: rotate(360deg); } }
 .native-friends-panel { min-width: 0; height: calc(100% - 64px); padding: 12px 20px 0; overflow: hidden; }
 .native-friend-search { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 14px; border: 1px solid #30333b; border-radius: 10px; background: #111318; color: #9da2ae; box-shadow: inset 0 1px 0 #ffffff08, 0 4px 14px #0005; transition: border-color .16s, box-shadow .16s, background .16s; }
 .native-friend-search:focus-within { border-color: #5865f2; background: #13161d; box-shadow: inset 0 1px 0 #ffffff0d, 0 0 0 3px #5865f21f; }
@@ -133,9 +138,6 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-shell--nitro { grid-template-columns: 68px 292px minmax(0, 1fr); }
 .native-main--nitro { min-width: 0; overflow: hidden; }
 .native-nitro-page { height: 100%; overflow: auto; padding: 0 26px 44px; background: #08090b; scrollbar-color: #393c45 transparent; }
-.native-nitro-notice { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; height: 36px; margin: 0 -26px; background: #03220e; color: #55d58a; font-size: 12px; }
-.native-nitro-notice button { padding: 4px 11px; border: 1px solid #59d98c; border-radius: 5px; background: transparent; color: #8ce6ae; font-size: 12px; }
-.native-nitro-notice > svg { position: absolute; right: 14px; color: #73dd9d; }
 .native-nitro-toolbar { display: flex; align-items: center; justify-content: space-between; height: 62px; }
 .native-nitro-wordmark { display: flex; align-items: center; gap: 8px; color: #e7e8ef; font-size: 17px; font-style: italic; letter-spacing: .04em; }
 .native-nitro-wordmark svg { color: #9da7ff; }
