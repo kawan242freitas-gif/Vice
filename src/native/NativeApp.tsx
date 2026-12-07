@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import type { LucideIcon } from 'lucide-react'
+import SettingsPanel from '../SettingsPanel.jsx'
 import {
   ArrowRight,
   BadgeCheck,
@@ -84,6 +85,10 @@ const friends: Friend[] = [
   { name: '! Mxrcos', initials: 'MX', note: 'Não perturbar', tag: 'HOST', online: false },
   { name: 'Bia', initials: 'B', note: 'Minecraft', online: true, activity: '⛏️' },
 ]
+
+const directMessages = ['Jack', 'lovely', 'Brava Loja', 'babyano', 'JPOA', 'Discord', 'abreu', 'Barbie']
+const directPresence: Record<string, boolean> = { Jack: true, lovely: false, 'Brava Loja': false, babyano: true, JPOA: false, Discord: false, abreu: true, Barbie: false }
+const directContactOnline = (name: string) => directPresence[name] ?? false
 
 const activeCards: ActiveCard[] = [
   { name: 'Jack_BH e 1 outro', initials: 'JB', detail: 'Em um canal de voz' },
@@ -266,6 +271,7 @@ type DirectMessage = { author: string; text: string; time: string; own?: boolean
 
 function DirectMessageView({ contact }: { contact: string }) {
   const initials = contact.slice(0, 2).toUpperCase()
+  const contactOnline = directContactOnline(contact)
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<DirectMessage[]>([
     { author: contact, text: 'Oi! Tudo bem por aí?', time: 'Ontem às 20:41' },
@@ -285,7 +291,7 @@ function DirectMessageView({ contact }: { contact: string }) {
   return (
     <section className="native-direct-page" aria-label={`Conversa direta com ${contact}`}>
       <header className="native-direct-header">
-        <div className="native-direct-contact"><Avatar initials={initials} online size="small" /><div><strong>{contact.toUpperCase()}</strong><span>{contact.toLowerCase()}zin1065</span></div></div>
+        <div className="native-direct-contact"><Avatar initials={initials} online={contactOnline} size="small" /><div><strong>{contact.toUpperCase()}</strong><span>{contact.toLowerCase()}zin1065</span></div></div>
         <div className="native-direct-actions">
           <button aria-label="Iniciar chamada"><Phone size={18} /></button>
           <button aria-label="Iniciar vídeo"><Video size={18} /></button>
@@ -297,11 +303,11 @@ function DirectMessageView({ contact }: { contact: string }) {
       </header>
 
       <div className="native-direct-messages">
-        <div className="native-direct-welcome"><Avatar initials={initials} size="large" /><h1>{contact}</h1><p>Este é o começo da sua conversa direta.</p></div>
+        <div className="native-direct-welcome"><Avatar initials={initials} online={contactOnline} size="large" /><h1>{contact}</h1><p>Este é o começo da sua conversa direta.</p></div>
         <div className="native-direct-date"><span>1 de dezembro de 2026</span></div>
         {messages.map((message, index) => (
           <article className={`native-direct-message${message.own ? ' is-own' : ''}`} key={`${message.time}-${index}`}>
-            <Avatar initials={message.own ? 'S' : initials} online={message.own} size="medium" />
+            <Avatar initials={message.own ? 'S' : initials} online={message.own ? true : contactOnline} size="medium" />
             <div className="native-direct-message-copy"><div className="native-direct-message-meta"><strong>{message.author}</strong><span>{message.time}</span></div><p>{message.text}</p></div>
           </article>
         ))}
@@ -318,10 +324,11 @@ function DirectMessageView({ contact }: { contact: string }) {
 
 function DirectProfilePanel({ contact }: { contact: string }) {
   const initials = contact.slice(0, 2).toUpperCase()
+  const contactOnline = directContactOnline(contact)
   return (
     <aside className="native-dm-profile-panel">
       <div className="native-dm-profile-cover" />
-      <div className="native-dm-profile-avatar"><Avatar initials={initials} online size="large" /></div>
+      <div className="native-dm-profile-avatar"><Avatar initials={initials} online={contactOnline} size="large" /></div>
       <div className="native-dm-profile-actions"><button aria-label="Adicionar amigo"><UserPlus size={16} /></button><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
       <div className="native-dm-profile-copy"><h2>{contact.toUpperCase()}</h2><p>{contact.toLowerCase()}zin1065</p><div className="native-dm-profile-badges"><span>🎮</span><span>⚔️</span><span>💻</span><span>♟</span></div><p className="native-dm-profile-mutual">👥 6 amigos mútuos&nbsp; · &nbsp;5 servidores mútuos</p></div>
       <div className="native-dm-profile-details"><strong>Sobre mim</strong><p>Disponível para conversar e jogar.</p><strong>Membro desde</strong><p>8 de mai. de 2018</p></div>
@@ -338,6 +345,8 @@ const settingsGroups: { title: string; items: { label: SettingsSection; icon: Lu
   { title: 'Atividade', items: [{ label: 'Jogos registrados', icon: Gamepad2 }, { label: 'Conexões', icon: Link2 }, { label: 'Atalhos do teclado', icon: Keyboard }] },
   { title: 'Cobrança', items: [{ label: 'Nitro', icon: Gem }] },
 ]
+
+const nativeSettingsProfile = { id: 'native-user', username: 'sublime', display_name: 'SUBLIME' }
 
 function SettingsAccountContent() {
   return (
@@ -529,9 +538,9 @@ export default function NativeApp() {
           <button aria-label="Nova mensagem"><Plus size={17} /></button>
         </div>
         <div className="native-dm-list">
-          {['Jack', 'lovely', 'Brava Loja', 'babyano', 'JPOA', 'Discord', 'abreu', 'Barbie'].map((name, index) => (
+          {directMessages.map((name, index) => (
             <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false); setSettingsOpen(false) }}>
-              <Avatar initials={name.slice(0, 2).toUpperCase()} online={index % 3 === 0} size="small" />
+              <Avatar initials={name.slice(0, 2).toUpperCase()} online={directContactOnline(name)} size="small" />
               <span>{name}</span>
               {index === 5 && <b>OFICIAL</b>}
             </button>
@@ -553,7 +562,7 @@ export default function NativeApp() {
       </aside>
 
       <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}${settingsOpen ? ' native-main--settings' : ''}`}>
-        {settingsOpen ? <SettingsView onClose={() => setSettingsOpen(false)} /> : activeMenu === 'Página do Nitro' ? <NitroView /> : activeDm ? <DirectMessageView contact={activeDm} /> : showAddFriend ? <>
+        {settingsOpen ? <SettingsPanel profile={nativeSettingsProfile} backupAccountId={null} backupAuthUser={null} appearance={{ region: 'Nenhuma' }} onClose={() => setSettingsOpen(false)} onEditProfile={() => setSettingsOpen(false)} onNameChange={async () => false} onLogout={() => setSettingsOpen(false)} onDeleteAccount={async () => false} onNotice={() => {}} /> : activeMenu === 'Página do Nitro' ? <NitroView /> : activeDm ? <DirectMessageView contact={activeDm} /> : showAddFriend ? <>
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
