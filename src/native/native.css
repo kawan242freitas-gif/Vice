@@ -56,7 +56,7 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-avatar--small { width: 28px; height: 28px; font-size: 9px; }
 .native-avatar--medium { width: 38px; height: 38px; font-size: 11px; }
 .native-avatar--large { width: 48px; height: 48px; }
-.native-status { position: absolute; right: -1px; bottom: 0; width: 10px; height: 10px; border: 2px solid #17191f; border-radius: 50%; }
+.native-status { position: absolute; z-index: 2; right: -1px; bottom: -1px; width: 10px; height: 10px; border: 2px solid #08090b; border-radius: 50%; }
 .native-status--online { background: #43c77a; }
 .native-status--offline { background: #d8485d; }
 
@@ -171,7 +171,7 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-dm-profile-panel { position: relative; min-width: 0; overflow: hidden; background: #111216; border-left: 1px solid #25272d; }
 .native-dm-profile-cover { height: 106px; background: linear-gradient(135deg, #1b1d30, #08090b 64%); }
 .native-dm-profile-avatar { position: absolute; top: 67px; left: 17px; }
-.native-dm-profile-avatar .native-avatar { border: 6px solid #111216; }
+.native-dm-profile-avatar .native-avatar { width: 84px; height: 84px; border: 6px solid #111216; font-size: 20px; }
 .native-dm-profile-actions { display: flex; justify-content: flex-end; gap: 7px; padding: 12px 12px 0; }
 .native-dm-profile-actions button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #2d3037; border-radius: 50%; background: #0b0c0f; color: #c8cad2; }
 .native-dm-profile-actions button:hover { background: #252832; }
