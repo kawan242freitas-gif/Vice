@@ -188,7 +188,7 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-dm-profile-button:hover { background: #2d3039; }
 
 .native-active-panel { min-width: 0; padding: 0 16px; overflow: hidden; background: #0c0d10; border-left: 1px solid #25272d; }
-.native-active-heading { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid #25272d; color: #e4e5e9; }
+.native-active-heading { display: flex; align-items: center; justify-content: space-between; height: 64px; margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid #25272d; color: #e4e5e9; }
 .native-active-heading button { display: grid; place-items: center; background: transparent; color: #9296a2; }
 .native-active-list { display: grid; gap: 12px; padding-top: 14px; overflow: auto; max-height: calc(100% - 64px); }
 .native-active-card { position: relative; min-height: 97px; padding: 15px; border: 1px solid #2d3036; border-radius: 16px; background: #111214; }

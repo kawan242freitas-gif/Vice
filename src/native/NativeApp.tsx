@@ -603,7 +603,7 @@ export default function NativeApp() {
       </main>
 
       {!settingsOpen && activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} /> : <aside className="native-active-panel">
-        <div className="native-active-heading"><strong>Ativo agora</strong><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
+        <div className="native-active-heading"><strong>Ativo agora</strong></div>
         <div className="native-active-list">
           {activeCards.map((card) => (
             <article className="native-active-card" key={card.name}>
