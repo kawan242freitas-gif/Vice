@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bell, Bookmark, Check, ChevronDown, ChevronRight, Compass, Gem, Hash, Image as ImageIcon,
+  AtSign, Ban, Bell, Bookmark, Bot, Building2, Check, ChevronDown, ChevronRight, ClipboardList, Compass, Gem, Hash, Image as ImageIcon,
   Link, MessageCircle, MoreHorizontal, Pencil, Shield, Smile, Sparkles, Trash2, UserPlus, Users, X,
 } from 'lucide-react'
 import { supabase } from './supabase'
@@ -33,6 +33,12 @@ const NAV = [
   { id: 'directory', label: 'Diretório de Apps', icon: Compass },
   { group: 'Moderação' },
   { id: 'safety', label: 'Configurações de Segurança', icon: Shield },
+  { id: 'audit', label: 'Registro de auditoria', icon: ClipboardList },
+  { id: 'bans', label: 'Banimentos', icon: Ban },
+  { id: 'automod', label: 'AutoMod', icon: Bot },
+  { group: 'Comunidade' },
+  { id: 'community', label: 'Habilitar comunidade', icon: Building2 },
+  { id: 'template', label: 'Modelo do servidor', icon: Sparkles },
 ]
 
 function nameOf(person) { return person?.display_name || person?.username || 'Usuário' }
@@ -329,6 +335,36 @@ export default function ServerSettings({ server, canManage, perms = {}, roleEdit
       </section>
       {[['Nível 1', '2 impulsos de', '+10 espaços de figurinha'], ['Nível 2', '7 impulsos de', '+15 espaços de figurinha (total de 30)'], ['Nível 3', '14 impulsos de', '+30 espaços de figurinha (total de 60)']].map(([level, cost, gain]) => <section className="ss-block ss-boost-level" key={level}><div className="ss-level-head"><b>{level}</b><span>{cost} 🔒</span></div><div className="ss-level-body"><span>🔒</span><p>{gain}</p><button type="button" className="ss-buy-btn" disabled>Comprar nível</button></div></section>)}
     </>
+    if (section === 'safety') return <>
+      <h2>Configurações de Segurança</h2>
+      <section className="ss-setting-row"><div><h3>Mostrar membros na lista de canais <span className="ss-beta">BETA</span></h3><p>Veja quem entrou recentemente no seu servidor e encontre usuários sinalizados por atividades incomuns.</p></div><button type="button" className="ss-switch"><span /></button></section>
+      <div className="ss-info-banner"><span>i</span> Essa experiência é habilitada automaticamente ao se tornar uma comunidade.</div>
+      <section className="ss-block"><h3>Nível de verificação</h3><p>Os membros deste servidor devem atender a critérios antes de enviar mensagens ou iniciar uma conversa por mensagem direta.</p><button type="button" className="ss-choice-card"><span><b>Nenhum</b><small>Sem restrições</small></span><ChevronDown size={18} /></button></section>
+      <section className="ss-setting-row is-muted"><div><h3>Requer V2E para ações de moderador(a)</h3><p>Moderadores devem ter a verificação em duas etapas ativada para ações de moderação.</p></div><button type="button" className="ss-switch" disabled><span /></button></section>
+      <section className="ss-setting-row is-muted"><div><h3>Restringir remoções a administradores</h3><p>Apenas administradores e o dono do servidor poderão remover assinantes inativos.</p></div><button type="button" className="ss-switch" disabled><span /></button></section>
+    </>
+    if (section === 'audit') return <>
+      <div className="ss-page-toolbar"><h2>Registro de auditoria</h2><div className="ss-filter-grid"><label>Filtrar por usuário<select><option>Todos os usuários</option></select></label><label>Filtrar por ação<select><option>Todas as ações</option></select></label></div></div>
+      <div className="ss-audit-list">{['bh1690 moveu novakdev_ para Radinho Líderes - 1', 'jackzin1065 moveu novakdev_ para Radinho Líderes - 1', 'meganpjl desconectou bh1690 do canal de voz', 'meganpjl atualizou meganpjl', 'bh1690 moveu meganpjl para Radinho Líderes - 1'].map((text, index) => <article className="ss-audit-row" key={text}><span className={`ss-audit-icon ${index === 2 ? 'danger' : ''}`}><Users size={16} /></span><span><b>{text}</b><small>{index === 0 ? 'Ontem às 21:41' : index === 1 ? 'Último sábado às 22:19' : 'Última sexta-feira às 17:50'}</small></span></article>)}</div>
+    </>
+    if (section === 'bans') return <>
+      <h2>Lista de banimentos do servidor</h2><p className="ss-lead">Por padrão, os banimentos são de contas e IPs. Um usuário pode burlar um banimento por IP usando um proxy.</p>
+      <div className="ss-search-action"><input className="ss-input" placeholder="Procurar banimentos por ID ou nome de usuário" /><button type="button" className="ss-btn primary">Buscar</button></div>
+      <div className="ss-ban-list">{['dinoo', 'victor', 'Pedrinho', 'Silvaa', 'Toth', '! vulgoNissin', 'GoldanPvP', 'Menezes Chef'].map((name, index) => <div className="ss-ban-row" key={name}><span className="ss-avatar">{name[0]}</span><span><b>{name}</b><small>{['le_moretti', '4tq', 'pedroson', 'silvaa4847', 'toth0000', 'vulgonissin', 'goldanpvp', 'omenezes_dr'][index]}</small></span></div>)}</div>
+    </>
+    if (section === 'automod') return <>
+      <h2>AutoMod</h2><p className="ss-lead">Dê uma folga aos seus moderadores enquanto mantém seu servidor seguro! Estabeleça filtros para moderar o conteúdo e automatize uma resposta personalizada.</p><a className="ss-help-link" href="#automod">Saiba Mais</a>
+      <h3 className="ss-subheading">Conteúdo</h3><div className="ss-automod-list">{[[AtSign, 'Bloquear spam de menções', 'Bloquear mensagens com um número excessivo de menções de cargos e usuários'], [Shield, 'Conteúdo suspeito de Spam foi bloqueado', 'Monitore mensagens, postagens de Fórum e tópicos para conteúdo ou atividades de spam.'], [Bookmark, 'Bloquear palavras comumente sinalizadas', 'Denuncie mensagens que contêm linguagem vulgar e muito mais.'], [ClipboardList, 'Bloquear palavras personalizadas', 'Crie seu próprio filtro para bloquear linguagens específicas do seu servidor.']].map(([Icon, title, description]) => <article className="ss-automod-card" key={title}><span className="ss-automod-icon"><Icon size={18} /></span><div><b>{title}</b><p>{description}</p><div className="ss-chip-row"><span>× bloquear mensagem</span><span># enviar alerta</span></div></div><button type="button" className="ss-btn primary">Definir</button></article>)}</div>
+    </>
+    if (section === 'community') return <>
+      <div className="ss-community-hero"><div className="ss-community-art"><Sparkles className="one" size={24} /><Sparkles className="two" size={20} /><Sparkles className="three" size={18} /><i /></div><h2>Você está montando uma comunidade?</h2><p>Converta para um Servidor da Comunidade para ter acesso a ferramentas adicionais que possam ajudar você a moderar e desenvolver seu servidor.</p><button type="button" className="ss-btn primary" disabled>Habilitar comunidade</button></div>
+      <section className="ss-block ss-community-copy"><p>Os servidores de comunidade são espaços maiores onde as pessoas que compartilham interesses podem se reunir.</p><p>Ativar a comunidade não torna seu servidor visível em Descoberta de Servidores.</p></section>
+    </>
+    if (section === 'template') return <>
+      <h2>Modelo do servidor</h2><p className="ss-lead">Um modelo de servidor é uma maneira fácil de compartilhar a configuração do seu servidor e ajudar qualquer pessoa a criar um servidor instantaneamente.</p><p className="ss-lead">Quando alguém usa o link do seu modelo de servidor, essa pessoa cria um novo servidor já preenchido com os mesmos canais, cargos, permissões e configurações.</p>
+      <div className="ss-template-columns"><section><h3>Modelos vão copiar:</h3>{['Canais e assuntos do canal', 'Cargos e permissões', 'Configurações de servidor padrão'].map((item) => <p className="ss-check-line" key={item}><span>✓</span>{item}</p>)}</section><section><h3>Modelos não vão copiar:</h3>{['Mensagens ou qualquer conteúdo', 'Membros ou bots', 'O ícone do seu servidor, impulsos ou outras vantagens'].map((item) => <p className="ss-check-line no" key={item}><span>×</span>{item}</p>)}</section></div>
+      <section className="ss-block"><label className="ss-field-label">Título do modelo *<input className="ss-input" defaultValue={server?.name || ''} /></label><label className="ss-field-label">Descrição do modelo<textarea className="ss-textarea" placeholder="O que as pessoas podem fazer nesse servidor?" /></label><label className="ss-field-label">Link do modelo<input className="ss-input" readOnly value="https://discord.new/polcord-template" /></label></section>
+    </>
     return <><h2>{NAV.find((item) => item.id === section)?.label || 'Configurações'}</h2><p className="ss-lead">Esta área estará disponível em breve.</p></>
   }
 
@@ -339,7 +375,7 @@ export default function ServerSettings({ server, canManage, perms = {}, roleEdit
         <div className="ss-nav-scroll">{NAV.map((item, index) => item.group ? <div className="ss-nav-group" key={`g-${index}`}>{item.group}</div> : <button type="button" key={item.id} className={section === item.id ? 'active' : ''} onClick={() => setSection(item.id)}><item.icon size={16} />{item.label}</button>)}</div>
       </aside>
       <div className="ss-content">{Section()}</div>
-      <aside className="ss-preview"><div className="ss-preview-card"><div className="ss-preview-banner" style={{ background: `linear-gradient(135deg, ${color}, #15151a)` }} /><div className="ss-preview-icon" style={{ background: color }}>{iconUrl ? <img src={iconUrl} alt="" /> : (name[0] || '?').toUpperCase()}</div><b>{name || 'Servidor'}</b>{tag && <span className="ss-preview-tag" style={{ background: `${tagColor}2e`, color: '#fff' }}>{tagBadge} {tag}</span>}<span className="ss-preview-status">● 1 online ● {members.length} membro{members.length === 1 ? '' : 's'}</span>{description && <span className="ss-preview-description">{description}</span>}<small>Desde {server?.created_at ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(server.created_at)) : 'hoje'}</small></div><button type="button" className="ss-close" onClick={onClose} aria-label="Fechar"><X size={22} /></button></aside>
+      <aside className="ss-preview"><div className="ss-preview-card"><div className="ss-preview-banner" style={{ background: `linear-gradient(135deg, ${color}, #15151a)` }} /><div className="ss-preview-icon" style={{ background: color }}>{iconUrl ? <img src={iconUrl} alt="" /> : (name[0] || '?').toUpperCase()}</div><b>{name || 'Servidor'}</b>{tag && <span className="ss-preview-tag" style={{ background: `${tagColor}2e`, color: '#fff' }}>{tagBadge} {tag}</span>}<span className="ss-preview-status">● 1 online ● {members.length} membro{members.length === 1 ? '' : 's'}</span>{description && <span className="ss-preview-description">{description}</span>}<small>Desde {server?.created_at ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(server.created_at)) : 'hoje'}</small></div><button type="button" className="ss-close" onClick={onClose} aria-label="Fechar"><X size={22} /><small>ESC</small></button></aside>
     </section>
     {iconModal && <div className="ss-sticker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setIconModal(null) }}>
       <div className="ss-icon-modal" role="dialog" aria-modal="true" aria-label="Editar imagem" onMouseDown={(event) => event.stopPropagation()}>

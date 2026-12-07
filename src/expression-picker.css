@@ -31,3 +31,37 @@
 .xp-footer-hint { margin-left: auto; color: #8d8793; }
 .xp-close { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #9d97a4; cursor: pointer; }
 .xp-close:hover { background: #ffffff14; color: #fff; }
+
+/* Estados de expressão alinhados ao popover do Discord. */
+.xp-pop { width: min(500px, calc(100vw - 24px)); height: min(500px, calc(100dvh - 24px)); border: 1px solid #2e2e35; border-radius: 10px; background: #0b0b0d; box-shadow: 0 18px 48px #000d; }
+.xp-tabs { height: 48px; padding: 0 42px 0 12px; gap: 6px; background: #0b0b0d; }
+.xp-tabs button { height: 32px; padding: 0 14px; border-radius: 8px; color: #c6c6cc; font-size: 13px; }
+.xp-tabs button.active { background: #2a2a31; color: #fff; box-shadow: inset 0 -2px #5865f2; }
+.xp-body { grid-template-columns: 50px minmax(0, 1fr); }
+.xp-side { padding: 10px 5px; border-right-color: #242429; background: #111114; }
+.xp-side button { width: 38px; min-height: 38px; margin-bottom: 6px; border-radius: 9px; }
+.xp-side button:hover, .xp-side button.active { background: #2a2a31; }
+.xp-server-icon { width: 31px; height: 31px; border-radius: 8px; }
+.xp-main { background: #0b0b0d; }
+.xp-search { height: 40px; margin: 10px; padding: 0 10px; gap: 8px; border-color: #5865f2; border-radius: 7px; background: #111114; }
+.xp-search:focus-within { box-shadow: 0 0 0 1px #5865f2; }
+.xp-search .search-field, .xp-search input { color: #eee; }
+.xp-add-emoji { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: #232329; color: #eee; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.xp-add-emoji:hover { background: #303038; }
+.xp-nitro-notice { display: flex; align-items: center; gap: 7px; margin: 0 10px 8px; padding: 9px 10px; border: 1px solid #25252b; border-radius: 7px; background: #121216; color: #aeadb5; font-size: 10px; line-height: 1.35; }
+.xp-nitro-notice svg { flex: none; color: #c8a1ff; }.xp-nitro-notice span { flex: 1; }.xp-nitro-notice button { display: grid; place-items: center; border: 0; background: transparent; color: #8c8c94; }
+.xp-grid-wrap { padding: 0 10px 10px; }
+.xp-section-title { padding: 8px 4px; background: #0b0b0d; color: #e8e8ec; font-size: 12px; }
+.xp-items-grid { gap: 5px; }
+.xp-items-grid.is-gif { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.xp-items-grid.is-sticker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.xp-items-grid.is-emoji { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.xp-grid-wrap button.xp-item { min-height: 62px; aspect-ratio: 1.18; border-radius: 5px; background: #15151a; }
+.xp-items-grid.is-gif button.xp-item { aspect-ratio: 1.55; overflow: hidden; }
+.xp-grid-wrap button.xp-item:hover { border-color: #5865f2; background: #25253a; }
+.xp-gif-card { display: grid; place-items: center; align-content: center; width: 100%; height: 100%; border-radius: 4px; color: #fff; text-shadow: 0 1px 4px #000b; }
+.xp-gif-card strong { font-size: 14px; font-weight: 800; }.xp-gif-card small { margin-top: 3px; color: #ffffffaa; font-size: 8px; letter-spacing: .12em; }
+.xp-gif-card.purple { background: radial-gradient(circle at 75% 30%, #f5bbff, transparent 28%), linear-gradient(135deg, #30155f, #9c3fe9); }.xp-gif-card.blue { background: radial-gradient(circle at 25% 20%, #9ce9ff, transparent 22%), linear-gradient(135deg, #113878, #3a92e4); }.xp-gif-card.pink { background: radial-gradient(circle at 30% 70%, #ff9ccf, transparent 26%), linear-gradient(135deg, #5a173d, #d348b1); }.xp-gif-card.orange { background: radial-gradient(circle at 70% 25%, #ffeaa6, transparent 22%), linear-gradient(135deg, #733616, #ed9e3b); }.xp-gif-card.green { background: radial-gradient(circle at 30% 25%, #c1ffc4, transparent 24%), linear-gradient(135deg, #154e48, #58b580); }.xp-gif-card.violet { background: radial-gradient(circle at 75% 70%, #b7a6ff, transparent 25%), linear-gradient(135deg, #271a66, #704dd0); }
+.xp-item img { width: 90%; height: 90%; }
+.xp-footer { height: 40px; padding: 0 10px; border-top-color: #242429; background: #0b0b0d; font-size: 11px; }
+.xp-close { top: 10px; right: 8px; }

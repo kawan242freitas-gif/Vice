@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Clock3, Smile, Sticker, X } from 'lucide-react'
+import { Clock3, Gem, Plus, Smile, Sticker, X } from 'lucide-react'
 import { supabase } from './supabase'
 import { readRecentEmojis } from './messageReactions.js'
 import SearchBar from './SearchBar.jsx'
@@ -9,6 +9,15 @@ const TABS = [
   { id: 'gif', label: 'GIFs' },
   { id: 'sticker', label: 'Figurinha' },
   { id: 'emoji', label: 'Emoji' },
+]
+
+const GIF_ITEMS = [
+  { id: 'gif-hello', name: 'hello', tone: 'purple' },
+  { id: 'gif-lol', name: 'lol', tone: 'blue' },
+  { id: 'gif-love', name: 'love', tone: 'pink' },
+  { id: 'gif-birthday', name: 'happy birthday', tone: 'orange' },
+  { id: 'gif-thanks', name: 'thank you', tone: 'green' },
+  { id: 'gif-excited', name: 'excited', tone: 'violet' },
 ]
 
 export default function ExpressionPicker({ servers = [], initialTab = 'emoji', position, onPick, onClose }) {
@@ -68,8 +77,9 @@ export default function ExpressionPicker({ servers = [], initialTab = 'emoji', p
   }, [group, recent.length, serversWithItems, tab])
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase('pt-BR')
+    if (isGif) return GIF_ITEMS.filter((item) => !term || item.name.includes(term))
     if (!group) return []
-    if (!isSticker && !isGif && group === 'recent') return recent.filter((emoji) => !term || emoji.toLocaleLowerCase('pt-BR').includes(term)).map((emoji) => ({ id: `recent-${emoji}`, name: emoji, emoji }))
+    if (!isSticker && group === 'recent') return recent.filter((emoji) => !term || emoji.toLocaleLowerCase('pt-BR').includes(term)).map((emoji) => ({ id: `recent-${emoji}`, name: emoji, emoji }))
     return rows.filter((row) => row?.server_id === group && row?.name && (!term || row.name.toLocaleLowerCase('pt-BR').includes(term))).map((row) => ({ ...row, expressionType: isSticker ? 'sticker' : 'emoji' }))
   }, [group, isGif, isSticker, query, recent, rows])
 
@@ -88,13 +98,14 @@ export default function ExpressionPicker({ servers = [], initialTab = 'emoji', p
         {!serversWithItems.length && (!isSticker || !recent.length) && <p className="xp-empty-side">{isGif ? 'GIFs indisponíveis.' : `Nenhum servidor com ${isSticker ? 'figurinhas' : 'emojis'}.`}</p>}
       </div>
       <div className="xp-main">
-        <div className="xp-search"><SearchBar icon={false} value={query} onValueChange={setQuery} placeholder="Pesquisar" aria-label="Pesquisar emoji ou figurinha" /></div>
+        <div className="xp-search"><SearchBar icon={false} value={query} onValueChange={setQuery} placeholder={isGif ? 'Buscar Klipy' : isSticker ? 'Encontre a figurinha perfeita' : 'Encontre o emoji perfeito'} aria-label="Pesquisar emoji ou figurinha" />{tab === 'emoji' && <button type="button" className="xp-add-emoji"><Plus size={15} />Adicionar emoji</button>}</div>
+        {tab === 'emoji' && <div className="xp-nitro-notice"><Gem size={14} /> <span>Cuidado! Suas vantagens do Nitro, incluindo emojis animados e globais, vão expirar em breve.</span><button type="button" aria-label="Fechar aviso" onClick={(event) => event.currentTarget.parentElement?.remove()}><X size={13} /></button></div>}
         <div className="xp-grid-wrap">
-          <div className="xp-section-title">{isGif ? 'GIFs' : group === 'recent' ? 'Utilizados com frequência' : servers.find((server) => server.id === group)?.name || 'Emojis'}</div>
+          <div className="xp-section-title">{isGif ? 'GIFs em alta' : group === 'recent' ? 'Utilizados com frequência' : servers.find((server) => server.id === group)?.name || (isSticker ? 'Figurinhas' : 'Emojis')}</div>
           <div className={`xp-items-grid ${isSticker ? 'is-sticker' : isGif ? 'is-gif' : 'is-emoji'}`}>{visible.map((item) => <button type="button" key={item.id} className="xp-item" title={`:${item.name}:`} aria-label={`:${item.name}:`} onMouseEnter={() => setPreview(item)} onFocus={() => setPreview(item)} onClick={() => choose(item)}>
-            {item.emoji ? <span className="xp-unicode">{item.emoji}</span> : urls[item.id] ? <img src={urls[item.id]} alt={item.name} /> : <span className="xp-placeholder">?</span>}
+            {item.emoji ? <span className="xp-unicode">{item.emoji}</span> : urls[item.id] ? <img src={urls[item.id]} alt={item.name} /> : isGif ? <span className={`xp-gif-card ${item.tone || 'purple'}`}><strong>{item.name}</strong><small>GIF</small></span> : <span className="xp-placeholder">?</span>}
           </button>)}</div>
-          {!visible.length && <p className="xp-empty">{isGif ? 'GIFs ainda não estão configurados neste ambiente.' : query ? 'Nenhum resultado.' : isSticker ? 'Nenhuma figurinha neste servidor.' : 'Nenhum emoji neste servidor.'}</p>}
+          {!visible.length && <p className="xp-empty">{query ? 'Nenhum resultado.' : isSticker ? 'Nenhuma figurinha neste servidor.' : 'Nenhum emoji neste servidor.'}</p>}
         </div>
         <div className="xp-footer">
           {preview?.emoji ? null : preview ? <>{urls[preview.id] ? <img src={urls[preview.id]} alt="" /> : null}<span>:{preview.name}:</span></> : <span>Escolha um {isGif ? 'GIF' : isSticker ? 'sticker' : 'emoji'}</span>}
