@@ -1,0 +1,11 @@
+[package]
+name = "polcord-desktop"
+version = "0.1.0"
+edition = "2024"
+description = "Aplicativo nativo do POLCORD, escrito em Rust"
+license = "MIT"
+
+[dependencies]
+eframe = "0.37.0"
+egui_extras = { version = "0.37.0", features = ["svg"] }
+egui-lucide = "0.2.0"

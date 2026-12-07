@@ -6,8 +6,6 @@ import {
 import { hasSupabase, supabase } from './supabase'
 import { NotificationDetails, ShortcutsSettings, VoiceSettings } from './ExtraSettings.jsx'
 import SearchBar from './SearchBar.jsx'
-import BetaBackup from './privateMessages/BetaBackup.jsx'
-import { eligibleForBetaBackup } from './privateMessages/betaArchive.js'
 import { currentDeviceId, currentDeviceSummary, listUserDevices, registerCurrentDevice } from './deviceSessions'
 import { applySettings, playSettingsSound, readSettings, settingsKey } from './settingsState.js'
 
@@ -60,8 +58,6 @@ function AccountAvatar({ profile, size = 42 }) {
 
 export default function SettingsPanel({ profile, backupAccountId, backupAuthUser, appearance, onClose, onEditProfile, onNameChange, onLogout, onDeleteAccount, ownedServers = [], onNotice }) {
   const [section, setSection] = useState('account')
-  const startAt = import.meta.env.VITE_BETA_BACKUP_START_AT || '1970-01-01T00:00:00.000Z'
-  const betaBackup = hasSupabase && eligibleForBetaBackup(backupAuthUser, backupAccountId)
   const [query, setQuery] = useState('')
   const [settings, setSettings] = useState(readSettings)
   const [editingName, setEditingName] = useState(false)
@@ -252,7 +248,7 @@ export default function SettingsPanel({ profile, backupAccountId, backupAuthUser
             <button type="button" className="pset-delete-account" onClick={() => { setDeletePassword(''); setDeleteError(''); setDeleteConfirm(true) }}><Trash2 size={17} /> Excluir conta</button>
           </div>
         </>}
-        {section === 'backup' && betaBackup && <BetaBackup key={backupAccountId} accountId={backupAccountId} client={supabase} startAt={startAt} consentUrl={import.meta.env.VITE_BETA_BACKUP_DRIVE_URL} />}
+        {section === 'backup' && <><h2>Histórico de mensagens</h2><p className="pset-lead">O backup legado em nuvem foi desativado. As mensagens novas ficam cifradas no relay e o histórico legível permanece somente neste aparelho.</p></>}
         {section === 'spotify' && <><h2>Spotify</h2><p className="pset-lead">Sincronize a música que você está ouvindo com o seu perfil.</p><div className="pset-spotify-card"><span><strong>Conexão do Spotify</strong><small>Mostre sua música atual no perfil e mantenha o cartão atualizado.</small></span>{spotifyConnected ? <button type="button" onClick={disconnectSpotify}><Music2 size={16} /> Desconectar</button> : <button type="button" className="pset-primary" onClick={() => void connectSpotify()}><Music2 size={16} /> Conectar Spotify</button>}</div></>}
         {section === 'privacy' && <><h2>Privacidade</h2><p className="pset-lead">Quem pode falar com você.</p><div className="pset-narrow"><label className="pset-label">Mensagens diretas</label><Segmented options={[["anyone", 'Qualquer pessoa'], ['friends', 'Só amigos']]} value={settings.dmAudience} onChange={(value) => change('dmAudience', value)} /><PreferenceRow title="Aceitar pedidos de amizade" description="Se desligar, ninguém consegue te adicionar." checked={settings.friendRequests} onChange={(value) => change('friendRequests', value)} /></div></>}
         {section === 'activity' && <><h2>Atividades</h2><p className="pset-lead">Mostre no perfil o jogo aberto no aplicativo Vision X para computador.</p><div className="pset-narrow"><PreferenceRow title="Mostrar atividade de jogo" description="Detecta jogos conhecidos automaticamente. Desative para ocultar sua atividade." checked={!!settings.activityEnabled} onChange={(value) => change('activityEnabled', value)} />{window.polcordDesktop?.listRunningProcesses ? <><h3>Jogos personalizados</h3><p className="pset-help">Se um jogo não for reconhecido, associe o processo aberto ao nome exibido.</p><form className="pset-activity-form" onSubmit={event => { event.preventDefault(); const process = chosenProcess.trim(), game = customGameName.trim(); if (!process || !game) return; change('activityCustomGames', [...(settings.activityCustomGames || []).filter(item => item.process !== process), { process, name: game.slice(0, 80) }]); setChosenProcess(''); setCustomGameName('') }}><select aria-label="Processo do jogo" value={chosenProcess} onChange={event => setChosenProcess(event.target.value)}><option value="">Selecione um processo aberto</option>{runningProcesses.map(process => <option key={process} value={process}>{process}</option>)}</select><input aria-label="Nome do jogo" placeholder="Nome do jogo" maxLength={80} value={customGameName} onChange={event => setCustomGameName(event.target.value)} /><button type="submit" disabled={!chosenProcess || !customGameName.trim()}>Adicionar</button></form>{(settings.activityCustomGames || []).map(item => <div className="pset-activity-game" key={item.process}><span><strong>{item.name}</strong><small>{item.process}</small></span><button type="button" onClick={() => change('activityCustomGames', settings.activityCustomGames.filter(game => game.process !== item.process))}>Remover</button></div>)}</> : <p className="pset-help">A detecção automática funciona no aplicativo Vision X para computador.</p>}</div></>}

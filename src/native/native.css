@@ -1,0 +1,131 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #08090b;
+  color: #f3f4f6;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-width: 1100px; height: 100%; min-height: 700px; margin: 0; overflow: hidden; }
+button, input { font: inherit; }
+button { color: inherit; border: 0; cursor: pointer; }
+
+.native-window { display: flex; flex-direction: column; width: 100%; height: 100%; background: #08090b; }
+.native-titlebar { display: flex; flex: 0 0 28px; align-items: center; width: 100%; height: 28px; background: #08090b; border-bottom: 1px solid #17191e; user-select: none; }
+.native-titlebar-spacer { flex: 1; height: 100%; }
+.native-window-controls { display: flex; align-items: stretch; height: 100%; padding-right: 8px; }
+.native-window-control { display: grid; width: 18px; height: 100%; place-items: center; background: transparent; }
+.native-window-control:hover { background: #1f2229; }
+.native-window-control--minimize { color: #3ddc84; }
+.native-window-control--maximize { color: #f4c542; }
+.native-window-control--close { color: #f25561; }
+.native-window-control--close:hover { background: #3b171c; }
+
+.native-shell { display: grid; grid-template-columns: 68px 292px minmax(450px, 1fr) 350px; width: 100%; height: 100%; background: #08090b; }
+.native-window > .native-shell { flex: 1; min-height: 0; height: auto; }
+.native-server-rail { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px 9px; background: #0c0d10; border-right: 1px solid #25272d; }
+.native-rail-logo { display: grid; width: 45px; height: 45px; place-items: center; border-radius: 15px; background: linear-gradient(135deg, #6474ff, #4c5ce8); color: #fff; font-size: 23px; font-weight: 800; box-shadow: 0 6px 20px #5264ee38; }
+.native-rail-separator { width: 32px; height: 1px; margin: 3px 0; background: #2b2d34; }
+.native-rail-spacer { flex: 1; }
+.native-icon-button { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: transparent; color: #a8abb5; transition: background .16s, color .16s, transform .16s; }
+.native-icon-button:hover { background: #242631; color: #fff; transform: translateY(-1px); }
+.native-icon-button.is-active { background: #5967f2; color: white; }
+
+.native-sidebar { position: relative; display: flex; flex-direction: column; min-width: 0; background: #08090b; border-right: 1px solid #2b2d34; }
+.native-sidebar-search { display: flex; align-items: center; gap: 9px; height: 64px; padding: 12px; border-bottom: 1px solid #2b2d34; background: #08090b; color: #9296a2; }
+.native-sidebar-search-field { display: flex; align-items: center; gap: 9px; width: 100%; height: 36px; padding: 0 11px; border: 1px solid #2b2d34; border-radius: 8px; background: #0c0d10; color: #9296a2; }
+.native-sidebar-search-field:focus-within { border-color: #5865f2; box-shadow: 0 0 0 3px #5865f21f; }
+.native-sidebar-search-field > svg { flex: 0 0 auto; }
+.native-sidebar-search-field input { width: 100%; height: 100%; padding: 0 !important; border: 0 !important; outline: none !important; background: transparent !important; color: #e7e8ec; font-size: 12px; box-shadow: none !important; }
+.native-sidebar-search input::placeholder, .native-friend-search input::placeholder { color: #777b87; }
+.native-menu { display: grid; gap: 5px; padding: 10px 9px 8px; background: #08090b; }
+.native-menu-item { display: flex; align-items: center; gap: 14px; width: 100%; height: 42px; padding: 0 13px; border-radius: 8px; background: transparent; color: #aeb1bb; text-align: left; }
+.native-menu-item:hover { background: #23252c; color: #f4f4f6; }
+.native-menu-item.is-active { background: #282a31; color: #fff; }
+.native-menu-item small { margin-left: auto; padding: 2px 8px; border-radius: 10px; background: #f4f4f4; color: #383a41; font-size: 10px; font-weight: 800; }
+.native-sidebar-divider { height: 1px; margin: 0 10px; background: #2b2d34; }
+.native-dm-heading { display: flex; align-items: center; justify-content: space-between; padding: 16px 15px 7px; color: #777b87; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.native-dm-heading button { display: grid; place-items: center; background: transparent; color: #a8abb5; }
+.native-dm-list { min-height: 0; overflow: hidden; padding: 0 8px; background: #08090b; }
+.native-dm-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 8px; border-radius: 7px; background: transparent; color: #9da0ab; text-align: left; }
+.native-dm-row:hover { background: #23252c; color: #fff; }
+.native-dm-row b { margin-left: auto; padding: 2px 5px; border-radius: 4px; background: #5b68ef; color: white; font-size: 8px; }
+
+.native-avatar { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #495166, #242833); color: #e9ebf2; font-size: 11px; font-weight: 800; }
+.native-avatar--small { width: 28px; height: 28px; font-size: 9px; }
+.native-avatar--medium { width: 38px; height: 38px; font-size: 11px; }
+.native-avatar--large { width: 48px; height: 48px; }
+.native-status { position: absolute; right: -1px; bottom: 0; width: 10px; height: 10px; border: 2px solid #17191f; border-radius: 50%; }
+.native-status--online { background: #43c77a; }
+.native-status--offline { background: #d8485d; }
+
+.native-user-dock { position: absolute; z-index: 5; right: 9px; bottom: 9px; left: -59px; display: flex; align-items: center; gap: 9px; min-height: 66px; padding: 9px; overflow: hidden; border: 1px solid #777a83; border-radius: 9px; background: linear-gradient(118deg, #3b3d43, #292b31 48%, #4a4b4e); box-shadow: 0 6px 18px #0007; }
+.native-user-dock::after { position: absolute; inset: 0; content: ""; pointer-events: none; opacity: .18; background: repeating-linear-gradient(135deg, transparent 0 15px, #fff 16px 18px, transparent 19px 34px); }
+.native-user-copy, .native-user-actions { position: relative; z-index: 1; }
+.native-user-copy { display: grid; min-width: 67px; gap: 2px; }
+.native-user-copy strong { font-size: 11px; letter-spacing: .02em; }
+.native-user-copy span { color: #c0c2c9; font-size: 10px; }
+.native-user-actions { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+.native-dock-action { display: grid; width: 25px; height: 30px; place-items: center; border-radius: 5px; background: transparent; color: #f1f1f3; }
+.native-dock-action:hover { background: #ffffff1c; }
+.native-dock-action.is-muted { color: #ff586d; }
+
+.native-main { min-width: 0; background: #08090b; }
+.native-main-header { display: flex; align-items: center; gap: 32px; height: 64px; padding: 0 20px; border-bottom: 1px solid #25272d; }
+.native-title { display: flex; align-items: center; gap: 9px; min-width: 110px; color: #f1f2f4; }
+.native-header-tabs { display: flex; align-items: center; gap: 12px; }
+.native-header-tabs button { height: 36px; padding: 0 16px; border-radius: 9px; background: transparent; color: #a9acb6; }
+.native-header-tabs button:hover { background: #202229; color: #fff; }
+.native-header-tabs button.is-active { background: #292b33; color: white; }
+.native-header-tabs .native-add-friend { display: flex; align-items: center; gap: 7px; padding-right: 18px; padding-left: 18px; background: #5967f2; color: white; font-weight: 600; box-shadow: 0 4px 12px #5967f233; }
+.native-header-tabs .native-add-friend:hover { box-shadow: none; }
+.native-header-actions { display: flex; gap: 3px; margin-left: auto; }
+.native-header-actions .native-icon-button { width: 32px; height: 32px; }
+.native-friends-panel { min-width: 0; height: calc(100% - 64px); padding: 12px 20px 0; overflow: hidden; }
+.native-friend-search { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 14px; border: 1px solid #30333b; border-radius: 10px; background: #111318; color: #9da2ae; box-shadow: inset 0 1px 0 #ffffff08, 0 4px 14px #0005; transition: border-color .16s, box-shadow .16s, background .16s; }
+.native-friend-search:focus-within { border-color: #5865f2; background: #13161d; box-shadow: inset 0 1px 0 #ffffff0d, 0 0 0 3px #5865f21f; }
+.native-friend-search > svg { flex: 0 0 auto; }
+.native-friend-search input { flex: 1; min-width: 0; height: 100%; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: white; box-shadow: none !important; }
+.native-friend-search button { display: grid; place-items: center; background: transparent; color: #9da0ab; }
+.native-list-heading { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 12px; color: #d7d9df; font-size: 13px; font-weight: 700; }
+.native-list-heading svg { color: #777b87; }
+.native-friend-list { height: calc(100% - 94px); overflow: auto; scrollbar-color: #393c45 transparent; }
+.native-friend-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 63px; margin: 2px 0; padding: 8px 10px; border-radius: 10px; background: transparent; text-align: left; transition: background .16s, box-shadow .16s; }
+.native-friend-row::before { position: absolute; top: 0; right: 0; left: 0; height: 1px; content: ""; background: #24262b; pointer-events: none; }
+.native-friend-row:hover, .native-friend-row.is-selected { background: #17191f; box-shadow: none; }
+.native-friend-row:hover::before, .native-friend-row.is-selected::before { opacity: 0; }
+.native-friend-row.is-selected { box-shadow: inset 0 0 0 1px #2b2e38; }
+.native-friend-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.native-friend-copy strong { overflow: hidden; color: #e2e4e9; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.native-friend-copy em { margin-left: 5px; padding: 2px 5px; border-radius: 4px; background: #383b44; color: #c8cad0; font-size: 9px; font-style: normal; vertical-align: 2px; }
+.native-friend-copy small { overflow: hidden; color: #828691; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.native-friend-actions { display: flex; gap: 8px; padding-right: 0; color: #9ba0ac; }
+.native-friend-actions svg { width: 34px; height: 34px; padding: 8px; border-radius: 50%; transition: background .16s, color .16s; }
+.native-friend-row:hover .native-friend-actions svg, .native-friend-row.is-selected .native-friend-actions svg { background: #08090b; color: #cdd1dc; }
+.native-empty { padding: 48px 0; color: #848894; text-align: center; }
+
+.native-active-panel { min-width: 0; padding: 0 16px; overflow: hidden; background: #0c0d10; border-left: 1px solid #25272d; }
+.native-active-heading { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid #25272d; color: #e4e5e9; }
+.native-active-heading button { display: grid; place-items: center; background: transparent; color: #9296a2; }
+.native-active-list { display: grid; gap: 12px; padding-top: 14px; overflow: auto; max-height: calc(100% - 64px); }
+.native-active-card { position: relative; min-height: 97px; padding: 15px; border: 1px solid #2d3036; border-radius: 16px; background: #111214; }
+.native-active-top { display: flex; align-items: center; gap: 10px; }
+.native-active-top > div { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.native-active-top strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.native-active-top span { overflow: hidden; color: #858995; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.native-active-top > svg { color: #8e939e; }
+.native-card-avatars { display: flex; justify-content: flex-end; gap: -4px; margin-top: -8px; }
+.native-card-avatars .native-avatar { border: 2px solid #111214; }
+.native-card-activity { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #292b30; color: #a2a5af; }
+.native-card-activity svg { color: #b0b4c0; }
+.native-card-activity div { display: grid; gap: 2px; min-width: 0; }
+.native-card-activity strong { font-size: 12px; }
+.native-card-activity span { color: #7f838e; font-size: 11px; }
+
+@media (max-width: 1250px) {
+  .native-shell { grid-template-columns: 64px 260px minmax(430px, 1fr) 300px; }
+  .native-main-header { gap: 20px; }
+  .native-header-tabs { gap: 8px; }
+  .native-header-tabs button { padding: 0 11px; }
+  .native-user-dock { left: -55px; }
+}

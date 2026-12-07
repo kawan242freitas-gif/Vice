@@ -10,22 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  verify-web:
-    name: Verify web app
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-
   publish-windows:
-    name: Build Windows installer
-    needs: verify-web
+    name: Build and publish Windows updater
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,29 +19,23 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Install desktop dependencies
-        working-directory: desktop
-        shell: pwsh
-        run: |
-          if ($env:GITHUB_REF_NAME -match '^desktop-v(.+)$') {
-            npm version $Matches[1] --no-git-tag-version
-          }
-          npm ci
-      - name: Build Windows installer
-        working-directory: desktop
-        run: npm run dist -- --publish never
-      - name: Publish Windows release
-        working-directory: desktop
-        shell: pwsh
+      - name: Install dependencies
+        run: npm ci
+      - name: Test web app
+        run: npm test
+      - name: Build and publish release
+        uses: tauri-apps/tauri-action@v0
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $assets = @(Get-ChildItem -Path "..\dist\desktop" -File | Select-Object -ExpandProperty FullName)
-          if ($assets.Count -eq 0) {
-            throw "Nenhum artefato foi gerado em dist/desktop."
-          }
-          & gh release create $env:GITHUB_REF_NAME @assets --title "POLCORD $env:GITHUB_REF_NAME" --generate-notes
-          if ($LASTEXITCODE -ne 0) {
-            throw "Falha ao publicar o Release do desktop."
-          }
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: .
+          tagName: ${{ github.ref_name }}
+          releaseName: POLCORD ${{ github.ref_name }}
+          releaseBody: Atualização automática do POLCORD.
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --bundles nsis

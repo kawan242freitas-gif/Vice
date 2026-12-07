@@ -1,24 +1,36 @@
 {
   "name": "vision-x-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:native": "vite --host 127.0.0.1 --mode native",
     "build": "vite build",
+    "build:native": "tsc --noEmit -p tsconfig.native.json && vite build --mode native",
     "preview": "vite preview --host 127.0.0.1",
+    "tauri": "tauri",
     "test": "node --test"
   },
   "dependencies": {
     "@jitsi/rnnoise-wasm": "^0.2.1",
+    "@open-e2ee/signal-protocol-sdk": "^15.0.0",
     "@supabase/supabase-js": "^2.95.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "idb": "^8.0.3",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.9",
+    "typescript": "^5.9.3",
     "vite": "^6.4.0"
   }
 }

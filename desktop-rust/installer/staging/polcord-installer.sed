@@ -1,0 +1,40 @@
+[Version]
+Class=IEXPRESS
+SEDVersion=3
+[Options]
+PackagePurpose=InstallApp
+ShowInstallProgramWindow=1
+HideExtractAnimation=1
+UseLongFileName=1
+InsideCompressed=1
+CAB_FixedSize=0
+CAB_ResvCodeSigning=0
+RebootMode=N
+InstallPrompt=%InstallPrompt%
+DisplayLicense=
+FinishMessage=%FinishMessage%
+TargetName=%TargetName%
+FriendlyName=%FriendlyName%
+AppLaunched=%AppLaunched%
+PostInstallCmd=%PostInstallCmd%
+AdminQuietInstCmd=%AdminQuietInstCmd%
+UserQuietInstCmd=%UserQuietInstCmd%
+SourceFiles=SourceFiles
+[Strings]
+InstallPrompt=Instalar o POLCORD?
+FinishMessage=POLCORD instalado com sucesso.
+TargetName=C:\Users\kawan\AppData\Local\Programs\polcord-desktop\polcord-web\dist\POLCORD-Setup-0.1.0.exe
+FriendlyName=POLCORD
+AppLaunched=cmd.exe /c install.cmd
+PostInstallCmd=<None>
+AdminQuietInstCmd=
+UserQuietInstCmd=
+FILE0="install.cmd"
+FILE1="install.ps1"
+FILE2="polcord-desktop.exe"
+[SourceFiles]
+SourceFiles0=C:\Users\kawan\AppData\Local\Programs\polcord-desktop\polcord-web\desktop-rust\installer\staging
+[SourceFiles0]
+%FILE0%=
+%FILE1%=
+%FILE2%=

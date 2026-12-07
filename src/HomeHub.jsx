@@ -14,6 +14,7 @@ import SearchField from './SearchField.jsx'
 import { autoResizeTextarea } from './autoResize.js'
 import { createSignedUrlCached, directConversationKey, fetchInvitePreviewsCached, fetchProfilesCached } from './queryCache.js'
 import { deletePostMedia, loadPostMedia, savePostMedia, serializePosts } from './postMediaStorage.js'
+import { e2eeConfigured, listEncryptedDirectMessages, saveEncryptedDirectMessage, sendEncryptedDirectMessage, subscribeE2EE } from './e2eeMessaging.js'
 import ExpressionPicker from './ExpressionPicker.jsx'
 import './home-hub.css'
 import './friends.css'
@@ -78,19 +79,8 @@ function DirectExpression({ expression }) {
 }
 
 function DirectAttachment({ message }) {
-  const [url, setUrl] = useState(message.attachment_url || '')
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    if (!message.attachment_path || !supabase) return undefined
-    let active = true
-    void createSignedUrlCached(supabase, 'direct-attachments', message.attachment_path, 1800).then((signed) => {
-      if (!active) return
-      if (signed) setUrl(signed)
-      else setFailed(true)
-    }).catch(() => { if (active) setFailed(true) })
-    return () => { active = false }
-  }, [message.attachment_path])
-  if (!url) return <span className="pc-hub-direct-file">{failed ? 'Anexo indisponível' : 'Carregando anexo…'}</span>
+  const url = message.attachment_url || ''
+  if (!url) return <span className="pc-hub-direct-file">Anexo antigo indisponível no modo E2EE</span>
   if (message.attachment_mime?.startsWith('image/')) return <a className="pc-hub-direct-image" href={url} target="_blank" rel="noreferrer" aria-label={`Abrir ${message.attachment_name || 'imagem'}`}><img src={url} alt={message.attachment_name || 'Imagem enviada'} /></a>
   return <a className="pc-hub-direct-file" href={url} target="_blank" rel="noreferrer"><Paperclip size={16} />{message.attachment_name || 'Abrir anexo'}</a>
 }
@@ -164,7 +154,7 @@ function readPosts(profile) {
   catch { return seedPosts(profile) }
 }
 
-export default function HomeHub({ profile, profileDecoration = null, members, servers = [], messages, requestedSection, onRequestedSectionHandled, onNotice, renderMemberProfileCard, friendIds = new Set(), blockedIds = new Set(), sentRequests = new Set(), incomingRequests = new Set(), pendingRequests = [], onSendFriendRequest, onRespondFriendRequest, onCancelFriendRequest, onToggleBlock, onUnreadChange, onOpenProfile, onOpenSettings, onJoinServer, onOpenServer, call, callChannelName, onOpenCall, soundboardOpen, soundboardVolume, soundboardTriggerRef, onToggleSoundboard }) {
+export default function HomeHub({ profile, profileDecoration = null, members, servers = [], messages, requestedSection, onRequestedSectionHandled, onNotice, renderMemberProfileCard, friendIds = new Set(), blockedIds = new Set(), sentRequests = new Set(), incomingRequests = new Set(), pendingRequests = [], onSendFriendRequest, onRespondFriendRequest, onCancelFriendRequest, onToggleBlock, onUnreadChange, onOpenProfile, onOpenSettings, onJoinServer, onOpenServer, call, callChannelName, onOpenCall, soundboardOpen, soundboardVolume, soundboardTriggerRef, onToggleSoundboard, e2eeReady = false }) {
   const [dmProfiles, setDmProfiles] = useState([])
   const people = useMemo(() => {
     const seen = new Set(), rows = [profile, ...dmProfiles, ...(members || []).map((item) => item.profiles)].filter(Boolean)
@@ -284,69 +274,57 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
   }, [posts, profile?.id])
 
   useEffect(() => {
-    if (!hasSupabase || !profile?.id) return undefined
+    if (!profile?.id || !e2eeReady) { setDirectSummaries([]); return undefined }
     let active = true
     const cached = directSummaryCache.get(profile.id)
     setDirectSummaries(cached?.data || [])
     async function loadDirectSummaries() {
-      const { data, error } = await supabase.rpc('get_direct_conversation_summaries')
-      if (!active) return
-      if (!error) {
-        setDirectSummaries(data || [])
-        directSummaryCache.set(profile.id, { data: data || [], expiresAt: Date.now() + 30_000 })
-        return
-      }
-      // Compatibilidade: projetos que ainda não aplicaram a migration continuam funcionais.
-      const fallback = await supabase.from('direct_messages').select('*').or(`sender_id.eq.${profile.id},recipient_id.eq.${profile.id}`).order('created_at', { ascending: true }).limit(500)
-      if (!active || fallback.error) return onNotice('Não foi possível carregar as conversas.')
+      const data = await listEncryptedDirectMessages(profile.id)
       const summaries = new Map()
-      for (const message of fallback.data || []) {
+      for (const message of data || []) {
         const peerId = message.sender_id === profile.id ? message.recipient_id : message.sender_id
         const current = summaries.get(peerId)
         summaries.set(peerId, { peer_id: peerId, last_message_id: message.id, last_content: message.content, last_created_at: message.created_at, unread_count: (current?.unread_count || 0) + (message.recipient_id === profile.id && !message.read_at ? 1 : 0) })
       }
       const rows = [...summaries.values()]
+      if (!active) return
       setDirectSummaries(rows)
       directSummaryCache.set(profile.id, { data: rows, expiresAt: Date.now() + 30_000 })
     }
     if (!cached || cached.expiresAt <= Date.now()) void loadDirectSummaries()
-    const channel = supabase.channel(`direct-messages:${profile.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, ({ eventType, new: row, old }) => {
-        const id = row?.id || old?.id
-        if (!id) return
-        if (eventType === 'DELETE') {
-          setDirectMessages((current) => current.filter((item) => item.id !== id))
-          void loadDirectSummaries()
-          return
-        }
-        if (row.sender_id !== profile.id && row.recipient_id !== profile.id) return
-        rememberDirectMessage(row)
-      }).subscribe()
-    return () => { active = false; void supabase.removeChannel(channel) }
-  }, [profile?.id, onNotice])
+    return () => { active = false }
+  }, [profile?.id, e2eeReady])
+
+  useEffect(() => {
+    if (!profile?.id || !e2eeReady) return undefined
+    return subscribeE2EE((event) => {
+      if (event.type !== 'direct-message' || !event.message) return
+      const message = event.message
+      if (message.sender_id !== profile.id && message.recipient_id !== profile.id) return
+      rememberDirectMessage(message)
+    })
+  }, [profile?.id, e2eeReady])
 
   useEffect(() => {
     if (profile?.id && directSummaries.length) directSummaryCache.set(profile.id, { data: directSummaries, expiresAt: Date.now() + 30_000 })
   }, [directSummaries, profile?.id])
 
   useEffect(() => {
-    if (!hasSupabase || !profile?.id || !selectedPerson?.id) { if (!hasSupabase) setDirectMessages([]); return undefined }
+    if (!profile?.id || !selectedPerson?.id || !e2eeReady) { setDirectMessages([]); return undefined }
     let active = true
     const key = directConversationKey(profile.id, selectedPerson.id)
     const cached = directHistoryCache.get(key)
     setDirectMessages(cached?.data || [])
     if (cached && cached.expiresAt > Date.now()) return undefined
     async function loadHistory() {
-      let result = await supabase.from('direct_messages').select('*').eq('conversation_key', key).order('created_at', { ascending: true }).limit(500)
-      if (result.error) result = await supabase.from('direct_messages').select('*').or(`and(sender_id.eq.${profile.id},recipient_id.eq.${selectedPerson.id}),and(sender_id.eq.${selectedPerson.id},recipient_id.eq.${profile.id})`).order('created_at', { ascending: true }).limit(500)
-      if (!active || result.error) return
-      const rows = result.data || []
+      const rows = await listEncryptedDirectMessages(profile.id, key)
+      if (!active) return
       directHistoryCache.set(key, { data: rows, expiresAt: Date.now() + 30_000 })
       setDirectMessages(rows)
     }
     void loadHistory()
     return () => { active = false }
-  }, [selectedPerson?.id, profile?.id])
+  }, [selectedPerson?.id, profile?.id, e2eeReady])
 
   // Busca os perfis das conversas mesmo antes do servidor/membros carregarem.
   useEffect(() => {
@@ -687,10 +665,13 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
       setSendingDirect(false)
       return
     }
-    const { data, error } = await supabase.from('direct_messages')
-      .insert({ sender_id: profile.id, recipient_id: person.id, content: text, story_reply }).select().single()
-    if (error) onNotice('Não foi possível enviar a resposta ao status.')
-    else rememberDirectMessage(data)
+    if (!e2eeConfigured || !e2eeReady) { onNotice('A criptografia E2EE ainda não está pronta. Nenhuma mensagem foi enviada.'); setSendingDirect(false); return }
+    try {
+      const row = { id: crypto.randomUUID(), conversation_key: directConversationKey(profile.id, person.id), sender_id: profile.id, recipient_id: person.id, content: text, story_reply, created_at: new Date().toISOString() }
+      await saveEncryptedDirectMessage(profile.id, row)
+      rememberDirectMessage(row)
+      await sendEncryptedDirectMessage({ message: row, recipientId: person.id })
+    } catch { onNotice('Não foi possível enviar a resposta cifrada ao status.') }
     setSendingDirect(false)
   }
   async function share(post) {
@@ -722,11 +703,7 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
     let active = true
     const readAt = new Date().toISOString()
     async function markConversationRead() {
-      if (hasSupabase) {
-        const { error } = await supabase.from('direct_messages').update({ read_at: readAt })
-          .eq('sender_id', selectedPerson.id).eq('recipient_id', profile.id).is('read_at', null)
-        if (error || !active) return
-      }
+      if (!active) return
       setDirectMessages((current) => current.map((item) => unreadIds.includes(item.id) ? { ...item, read_at: readAt } : item))
       setDirectSummaries((current) => current.map((item) => item.peer_id === selectedPerson.id ? { ...item, unread_count: 0 } : item))
     }
@@ -804,7 +781,8 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
     const previous = directHistoryCache.get(key)?.data || []
     const history = previous.some((item) => item.id === message.id) ? previous.map((item) => item.id === message.id ? { ...item, ...message } : item) : [...previous, message]
     directHistoryCache.set(key, { data: history, expiresAt: Date.now() + 30_000 })
-    setDirectMessages((current) => current.some((item) => item.id === message.id) ? current.map((item) => item.id === message.id ? { ...item, ...message } : item) : [...current, message])
+    const selectedKey = selectedPerson?.id ? directConversationKey(profile?.id, selectedPerson.id) : ''
+    if (selectedKey === key) setDirectMessages((current) => current.some((item) => item.id === message.id) ? current.map((item) => item.id === message.id ? { ...item, ...message } : item) : [...current, message])
     setDirectSummaries((current) => [{ peer_id: peerId, last_message_id: message.id, last_content: message.content, last_created_at: message.created_at, unread_count: message.recipient_id === profile?.id && !message.read_at ? 1 : 0 }, ...current.filter((item) => item.peer_id !== peerId)])
   }
   async function sendDirect(event) {
@@ -817,23 +795,17 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
       setDirectMessages((current) => [...current, { id: crypto.randomUUID(), sender_id: profile.id, recipient_id: selectedPerson.id, content, created_at: new Date().toISOString(), ...(file ? { attachment_url: URL.createObjectURL(file), attachment_name: file.name, attachment_mime: file.type } : {}) }])
       setDirectDraft(''); setDirectAttachment(null); setSendingDirect(false); return
     }
-    let path = null
+    if (file) { onNotice('Anexos ficam temporariamente bloqueados até receberem criptografia E2EE própria.'); setSendingDirect(false); return }
+    if (!e2eeConfigured || !e2eeReady) { onNotice('A criptografia E2EE ainda não está pronta. Nenhuma mensagem foi enviada.'); setSendingDirect(false); return }
     try {
-      const row = { sender_id: profile.id, recipient_id: selectedPerson.id, content }
-      if (file) {
-        path = `${profile.id}/${selectedPerson.id}/${crypto.randomUUID()}`
-        const { error: uploadError } = await supabase.storage.from('direct-attachments').upload(path, file, { contentType: file.type, upsert: false })
-        if (uploadError) throw uploadError
-        Object.assign(row, { attachment_path: path, attachment_name: file.name.slice(0, 255), attachment_mime: file.type })
-      }
-      const { data, error } = await supabase.from('direct_messages').insert(row).select().single()
-      if (error) throw error
-      rememberDirectMessage(data)
+      const row = { id: crypto.randomUUID(), conversation_key: directConversationKey(profile.id, selectedPerson.id), sender_id: profile.id, recipient_id: selectedPerson.id, content, created_at: new Date().toISOString() }
+      await saveEncryptedDirectMessage(profile.id, row)
+      rememberDirectMessage(row)
+      await sendEncryptedDirectMessage({ message: row, recipientId: selectedPerson.id })
       setDirectDraft('')
       setDirectAttachment(null)
     } catch (error) {
-      if (path) await supabase.storage.from('direct-attachments').remove([path])
-      onNotice(error.message || 'Não foi possível enviar a mensagem.')
+      onNotice(error.message || 'Não foi possível enviar a mensagem cifrada.')
     } finally {
       setSendingDirect(false)
     }
@@ -841,6 +813,7 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
 
   function selectDirectAttachment(file) {
     if (!file) return
+    if (hasSupabase) return onNotice('Anexos ficam temporariamente bloqueados até receberem criptografia E2EE própria.')
     const allowed = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
     if (!allowed.has(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) return onNotice('Escolha uma imagem ou documento válido de até 10 MB.')
     setDirectAttachment(file)

@@ -6,3 +6,7 @@ dist/
 
 .vercel
 .env*
+desktop-rust/target*/
+src-tauri/target*/
+*.key
+desktop-rust/installer/staging/*.exe

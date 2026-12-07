@@ -29,6 +29,7 @@ import { inviteCodeFromText, serverInviteIsMember } from './serverInvite.js'
 import ServerInviteCard from './ServerInviteCard.jsx'
 import { createSignedUrlCached, fetchInvitePreviewsCached, fetchProfilesCached } from './queryCache.js'
 import { betaAccountsKey, betaAccountAction, betaAuthCredentials, readBetaAccounts } from './betaAccounts.js'
+import { deleteEncryptedMessage, e2eeConfigured, initializeE2EE, listEncryptedMessages, saveEncryptedMessage, sendEncryptedChannelEvent, sendEncryptedChannelMessage, updateEncryptedMessage } from './e2eeMessaging.js'
 
 import HomeHub from './HomeHub.jsx'
 import ExpressionPicker from './ExpressionPicker.jsx'
@@ -312,6 +313,7 @@ export default function App() {
   const [voiceModeration, setVoiceModeration] = useState({})
   const [channelId, setChannelId] = useState(localDemoMode ? 'general' : (hasSupabase ? routeChannel?.[2] || null : 'general'))
   const [messages, setMessages] = useState(testerMode ? testerMessages : betaMode ? betaMessagesFor(betaUser) : (hasSupabase ? [] : demoMessages))
+  const [e2eeReady, setE2eeReady] = useState(false)
   const [invitePreviews, setInvitePreviews] = useState({})
   const [pinnedMessageIds, setPinnedMessageIds] = useState([])
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false)
@@ -532,6 +534,14 @@ export default function App() {
   const [unread, setUnread] = useState({})
   const messageEndRef = useRef(null)
   const messageLoadVersionRef = useRef(0)
+  const membersRef = useRef(members)
+  const channelsRef = useRef(channels)
+  const channelIdRef = useRef(channelId)
+  const profileRef = useRef(profile)
+  useEffect(() => { membersRef.current = members }, [members])
+  useEffect(() => { channelsRef.current = channels }, [channels])
+  useEffect(() => { channelIdRef.current = channelId }, [channelId])
+  useEffect(() => { profileRef.current = profile }, [profile])
 
   const onlineUserIds = useOnlinePresence(supabase, user?.id)
   const visibleMembers = useMemo(() => members.map((member) => ({ ...member, profiles: profileWithPresence(member.profiles, onlineUserIds, user?.id) })), [members, onlineUserIds, user?.id])
@@ -898,6 +908,12 @@ export default function App() {
     notify('Prévia visual: conecte um projeto Supabase para salvar alterações.')
     return false
   }
+  function requireEncryptedMessaging() {
+    if (!hasSupabase) return true
+    if (!e2eeConfigured) { notify('O relay E2EE ainda não foi configurado. Nenhuma mensagem será enviada em texto claro.'); return false }
+    if (!e2eeReady) { notify('A criptografia E2EE ainda está iniciando. Tente novamente em instantes.'); return false }
+    return true
+  }
   function applyStoreDecoration(product) {
     const decoration = cleanAppearance({ decoration: product }).decoration
     if (!decoration || !profile?.id) return
@@ -1234,77 +1250,71 @@ export default function App() {
     return () => { active = false; clearInterval(refresh); void supabase.removeChannel(realtime) }
   }, [serverId, channels, notify])
 
-  const loadMessages = useCallback(async (id) => {
-    if (!supabase || !id) return
-    const version = ++messageLoadVersionRef.current
-    const { data, error } = await supabase.from('messages')
-      .select('id,channel_id,author_id,content,kind,attachment_path,attachment_name,attachment_kind,attachment_mime,attachment_size,created_at,edited_at,profiles:profiles!messages_author_id_fkey(*)')
-      .eq('channel_id', id).order('created_at', { ascending: false }).limit(50)
-    if (error) return notify(error.message)
-    const rows = (data || []).reverse()
-    const messageIds = rows.map((item) => item.id)
-    const pollIds = rows.filter((item) => item.kind === 'poll').map((item) => item.id)
-    const [optionsResult, votesResult, reactionsResult] = await Promise.all([
-      pollIds.length ? supabase.from('message_poll_options').select('id,message_id,label,position').in('message_id', pollIds).order('position') : Promise.resolve({ data: [] }),
-      pollIds.length ? supabase.from('message_poll_votes').select('message_id,user_id,option_id').in('message_id', pollIds) : Promise.resolve({ data: [] }),
-      messageIds.length ? supabase.from('message_reactions').select('message_id,user_id,emoji').in('message_id', messageIds) : Promise.resolve({ data: [] }),
-    ])
-    if (optionsResult.error || votesResult.error || reactionsResult.error) return notify(optionsResult.error?.message || votesResult.error?.message || reactionsResult.error?.message)
-    const enriched = await Promise.all(rows.map(async (item) => {
-      const pollOptions = (optionsResult.data || []).filter((option) => option.message_id === item.id)
-      const pollVotes = (votesResult.data || []).filter((vote) => vote.message_id === item.id)
-      const reactions = (reactionsResult.data || []).filter((reaction) => reaction.message_id === item.id)
-      if (!item.attachment_path) return { ...item, pollOptions, pollVotes, reactions }
-      const attachmentUrl = await createSignedUrlCached(supabase, 'chat-attachments', item.attachment_path, 1800)
-      return { ...item, pollOptions, pollVotes, reactions, attachmentUrl }
-    }))
-    if (version === messageLoadVersionRef.current) {
-      setMessages(enriched)
-      const pinsResult = await supabase.from('message_pins').select('message_id').eq('channel_id', id).order('created_at', { ascending: false })
-      if (!pinsResult.error) setPinnedMessageIds((pinsResult.data || []).map((pin) => pin.message_id))
+  useEffect(() => {
+    setE2eeReady(false)
+    if (!hasSupabase || !e2eeConfigured || !user?.id || !session?.access_token) return undefined
+    let active = true
+    let unsubscribe
+    const onEvent = ({ type, message, payload, senderId }) => {
+      if (!active) return
+      if (type === 'message' && message) {
+        const sender = membersRef.current.find((item) => item.user_id === message.author_id)?.profiles || {}
+        const hydrated = { ...message, profiles: sender, reactions: [] }
+        if (sender && Object.keys(sender).length) void updateEncryptedMessage(user.id, message.id, { profiles: sender })
+        setMessages((current) => current.some((item) => item.id === hydrated.id) || hydrated.channel_id !== channelIdRef.current
+          ? current
+          : [...current, hydrated].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(-50))
+        if (message.author_id === user.id) return
+        const target = channelsRef.current.find((item) => item.id === message.channel_id)
+        const settings = readSettings()
+        const mentioned = message.content.includes(`@${profileRef.current?.username}`)
+        if (!target || !allowsAlert(user.id, message.channel_id, settings, mentioned, serverId)) return
+        if (message.channel_id !== channelIdRef.current && settings.inAppAlerts !== false) notify(`Nova mensagem em #${target.name}`)
+        if (settings.sounds !== false && settings.eventSounds?.[mentioned ? 'mention' : 'message'] !== false) playSettingsSound(settings.sound, settings.soundVolume)
+        if (document.hidden && settings.systemNotifications && window.Notification?.permission === 'granted') new Notification(`Mensagem em #${target.name}`, { body: message.content.slice(0, 120) })
+        return
+      }
+      if (!payload?.channelId || payload.channelId !== channelIdRef.current) return
+      setMessages((current) => {
+        const target = current.find((item) => item.id === payload.messageId)
+        if (!target || target.author_id !== senderId) return current
+        if (type === 'channel-message-delete') {
+          void deleteEncryptedMessage(user.id, payload.messageId)
+          return current.filter((item) => item.id !== payload.messageId)
+        }
+        const next = { ...target, content: payload.content, edited_at: payload.editedAt || new Date().toISOString() }
+        void updateEncryptedMessage(user.id, payload.messageId, next)
+        return current.map((item) => item.id === payload.messageId ? next : item)
+      })
     }
-  }, [notify])
+    void initializeE2EE({
+      userId: user.id,
+      accessToken: session.access_token,
+      onEvent,
+      onError: (error) => { if (active) notify(error.message || 'Não foi possível iniciar a criptografia E2EE.') },
+    }).then((remove) => {
+      if (!active) remove?.()
+      else { unsubscribe = remove; setE2eeReady(true) }
+    }).catch(() => {})
+    return () => { active = false; unsubscribe?.() }
+  }, [hasSupabase, user?.id, session?.access_token, serverId, notify])
+
+  const loadMessages = useCallback(async (id) => {
+    if (!supabase || !id || !user?.id) return
+    const version = ++messageLoadVersionRef.current
+    try {
+      const rows = await listEncryptedMessages(user.id, id)
+      if (version === messageLoadVersionRef.current) setMessages(rows.map((item) => ({ ...item, reactions: [] })))
+    } catch (error) { if (version === messageLoadVersionRef.current) notify(error.message || 'Não foi possível abrir o histórico local cifrado.') }
+  }, [notify, user?.id])
   useEffect(() => {
     if (!supabase) { setMessages(demoMessages.filter((item) => item.channel_id === channelId)); setPinnedMessageIds([]); return }
     if (!channelId) return
     setMessages([])
     setPinnedMessageIds([])
     setPinnedPanelOpen(false)
-    loadMessages(channelId)
-    const subscription = supabase.channel(`messages:${channelId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `channel_id=eq.${channelId}` }, ({ eventType, new: row }) => {
-        void loadMessages(channelId)
-        if (eventType !== 'INSERT' || row?.author_id === user?.id) return
-        const settings = readSettings()
-        const mentioned = row?.content?.includes(`@${profile?.username}`)
-        if (!allowsAlert(user?.id, row.channel_id, settings, mentioned, serverId)) return
-        if (settings.sounds !== false && settings.eventSounds?.[mentioned ? 'mention' : 'message'] !== false) playSettingsSound(settings.sound, settings.soundVolume)
-        if (document.hidden && settings.systemNotifications && window.Notification?.permission === 'granted') new Notification('Nova mensagem no Vision X', { body: (row?.content || 'Nova mensagem').slice(0, 120) })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_poll_options' }, () => loadMessages(channelId))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_poll_votes' }, () => loadMessages(channelId))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, () => loadMessages(channelId))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_pins', filter: `channel_id=eq.${channelId}` }, () => loadMessages(channelId))
-      .subscribe()
-    const refreshLinks = window.setInterval(() => loadMessages(channelId), 20 * 60 * 1000)
-    return () => { window.clearInterval(refreshLinks); void supabase.removeChannel(subscription) }
-  }, [channelId, loadMessages, user?.id, profile?.username])
-  useEffect(() => {
-    if (!supabase || !serverId || !channels.length) return
-    const subscription = supabase.channel(`alerts:${serverId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: row }) => {
-        if (row.author_id === user?.id || row.channel_id === channelId) return
-        const target = channels.find((item) => item.id === row.channel_id)
-        if (!target) return
-        const settings = readSettings()
-        const mentioned = row.content?.includes(`@${profile?.username}`)
-        if (!allowsAlert(user?.id, row.channel_id, settings, mentioned)) return
-        if (settings.inAppAlerts !== false) notify(`Nova mensagem em #${target.name}`)
-        if (settings.sounds !== false && settings.eventSounds?.[mentioned ? 'mention' : 'message'] !== false) playSettingsSound(settings.sound, settings.soundVolume)
-        if (document.hidden && settings.systemNotifications && window.Notification?.permission === 'granted') new Notification(`Mensagem em #${target.name}`, { body: (row.content || 'Nova mensagem').slice(0, 120) })
-      }).subscribe()
-    return () => { void supabase.removeChannel(subscription) }
-  }, [serverId, channels, channelId, user?.id, profile?.username, notify])
+    void loadMessages(channelId)
+  }, [channelId, loadMessages])
   useEffect(() => { messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages.length, channelId])
   useEffect(() => {
     if (hasSupabase && serverId && channelId && !location.pathname.startsWith('/invite/')) {
@@ -1455,38 +1465,26 @@ export default function App() {
   async function submitMessage(event) {
     event?.preventDefault()
     if (!can('send_messages')) return notify('Você não tem permissão para enviar mensagens neste servidor.')
-    if (sendingMessage || (!draft.trim() && !selectedAttachment) || !channel || channel.type !== 'text' || !user || !requireBackend()) return
+    if (selectedAttachment) return notify('Anexos ficam temporariamente bloqueados até receberem criptografia E2EE própria.')
+    if (sendingMessage || !draft.trim() || !channel || channel.type !== 'text' || !user || !requireEncryptedMessaging()) return
+    if (hasSupabase && channel.is_private) return notify('Canais privados aguardam o controle de membros E2EE do relay.')
     setSendingMessage(true)
-    let uploadedPath = null
-    let messageSaved = false
     try {
-      const content = draft.trim() || (selectedAttachment?.kind === 'photo' ? 'Foto' : selectedAttachment?.file.name.slice(0, 255))
+      const content = draft.trim()
       if (!can('mention_everyone') && /@(everyone|here)\b/i.test(content)) return notify('Você não tem permissão para mencionar @everyone ou @here neste servidor.')
-      const row = { channel_id: channel.id, author_id: user.id, content }
-      if (selectedAttachment) {
-        const { file, kind } = selectedAttachment
-        const extension = file.name.split('.').pop()?.toLowerCase()
-        const allowed = kind === 'photo' ? photoExtensions : documentExtensions
-        if (!allowed.has(extension) || file.size < 1 || file.size > 10 * 1024 * 1024) {
-          notify('Escolha um arquivo válido de até 10 MB.'); return
-        }
-        uploadedPath = `${channel.id}/${user.id}/${crypto.randomUUID()}.${extension}`
-        const mime = attachmentMimeByExtension[extension]
-        const { error: uploadError } = await supabase.storage.from('chat-attachments').upload(uploadedPath, file, { contentType: mime, upsert: false })
-        if (uploadError) { notify(uploadError.message); return }
-        Object.assign(row, { attachment_path: uploadedPath, attachment_name: file.name.slice(0, 255), attachment_kind: kind, attachment_mime: mime, attachment_size: file.size })
+      const row = { id: crypto.randomUUID(), channel_id: channel.id, author_id: user.id, content, kind: 'text', created_at: new Date().toISOString(), profiles: profile, reactions: [] }
+      if (!hasSupabase) {
+        setMessages((current) => [...current, row].slice(-50))
+        setDraft('')
+        setSelectedAttachment(null)
+        return
       }
-      const { error } = await supabase.from('messages').insert(row)
-      if (error) {
-        if (uploadedPath) await supabase.storage.from('chat-attachments').remove([uploadedPath])
-        notify(error.message); return
-      }
-      messageSaved = true
+      await saveEncryptedMessage(user.id, row)
+      setMessages((current) => [...current, row].slice(-50))
+      await sendEncryptedChannelMessage({ message: row, recipientIds: membersRef.current.map((member) => member.user_id) })
       setDraft('')
       setSelectedAttachment(null)
-      await loadMessages(channel.id)
     } catch (error) {
-      if (uploadedPath && !messageSaved) await supabase.storage.from('chat-attachments').remove([uploadedPath])
       notify(error.message || 'Não foi possível enviar a mensagem.')
     }
     finally { setSendingMessage(false) }
@@ -1494,31 +1492,42 @@ export default function App() {
   async function submitVoiceMessage(event) {
     event?.preventDefault()
     const content = voiceDraft.trim()
-    if (!content || voiceSending || !channel || !user || !requireBackend()) return
+    if (!content || voiceSending || !channel || !user || !requireEncryptedMessaging()) return
+    if (hasSupabase && channel.is_private) return notify('Canais privados aguardam o controle de membros E2EE do relay.')
     setVoiceSending(true)
-    const { error } = await supabase.from('messages').insert({ channel_id: channel.id, author_id: user.id, content })
-    if (error) notify(error.message)
-    else { setVoiceDraft(''); await loadMessages(channel.id) }
+    try {
+      const row = { id: crypto.randomUUID(), channel_id: channel.id, author_id: user.id, content, kind: 'voice', created_at: new Date().toISOString(), profiles: profile, reactions: [] }
+      if (!hasSupabase) { setMessages((current) => [...current, row].slice(-50)); setVoiceDraft(''); return }
+      await saveEncryptedMessage(user.id, row)
+      setMessages((current) => [...current, row].slice(-50))
+      await sendEncryptedChannelMessage({ message: row, recipientIds: membersRef.current.map((member) => member.user_id) })
+      setVoiceDraft('')
+    } catch (error) { notify(error.message || 'Não foi possível enviar a mensagem de voz.') }
     setVoiceSending(false)
   }
   async function toggleMessageReaction(item, emoji) {
+    if (hasSupabase) return notify('Reações serão reativadas quando também forem enviadas cifradas.')
     if (!user || !requireBackend()) return
     if (!can('add_reactions')) return notify('Você não tem permissão para adicionar reações neste servidor.')
     const active = item.reactions?.some((reaction) => reaction.user_id === user.id && reaction.emoji === emoji)
-    const query = supabase.from('message_reactions')
-    const { error } = active
-      ? await query.delete().eq('message_id', item.id).eq('user_id', user.id).eq('emoji', emoji)
-      : await query.insert({ message_id: item.id, user_id: user.id, emoji })
-    if (error) notify(error.message)
-    else { if (!active) { rememberEmoji(emoji); setRecentEmojis(readRecentEmojis()) } await loadMessages(channelId) }
+    setMessages((current) => current.map((message) => message.id === item.id
+      ? { ...message, reactions: active ? (message.reactions || []).filter((reaction) => !(reaction.user_id === user.id && reaction.emoji === emoji)) : [...(message.reactions || []), { user_id: user.id, emoji }] }
+      : message))
+    if (!active) { rememberEmoji(emoji); setRecentEmojis(readRecentEmojis()) }
   }
   async function editMessage(item) {
-    if (!requireBackend()) return
+    if (!requireEncryptedMessaging()) return
     const content = window.prompt('Editar mensagem', item.content)?.trim()
     if (!content || content === item.content || content.length > 4000) return
-    const { error } = await supabase.from('messages').update({ content }).eq('id', item.id).eq('author_id', user.id)
-    if (error) notify(error.message)
-    else await loadMessages(channelId)
+    if (item.author_id !== user?.id) return notify('Só o autor pode editar esta mensagem.')
+    const editedAt = new Date().toISOString()
+    const next = { ...item, content, edited_at: editedAt }
+    if (!hasSupabase) { setMessages((current) => current.map((message) => message.id === item.id ? next : message)); return }
+    await updateEncryptedMessage(user.id, item.id, next)
+    setMessages((current) => current.map((message) => message.id === item.id ? next : message))
+    try {
+      await sendEncryptedChannelEvent({ payload: { type: 'channel-message-update', channelId: item.channel_id, messageId: item.id, authorId: user.id, content, editedAt }, recipientIds: membersRef.current.map((member) => member.user_id) })
+    } catch (error) { notify(error.message || 'A edição local foi salva, mas não pôde ser entregue.') }
   }
   function markMessageUnread(item) {
     if (!item?.channel_id) return
@@ -1530,12 +1539,11 @@ export default function App() {
     if (summary) notify(summary)
   }
   async function removeMessageReactions(item, all = false) {
-    if (!requireBackend()) return
+    if (hasSupabase) return notify('Reações serão reativadas quando também forem enviadas cifradas.')
     if (!all && !user?.id) return
-    const query = supabase.from('message_reactions').delete().eq('message_id', item.id)
-    const result = all ? await query : await query.eq('user_id', user.id)
-    if (result.error) notify(result.error.message)
-    else await loadMessages(channelId)
+    setMessages((current) => current.map((message) => message.id === item.id
+      ? { ...message, reactions: all ? [] : (message.reactions || []).filter((reaction) => reaction.user_id !== user.id) }
+      : message))
   }
   async function copyMessageLink(item) {
     const link = `${location.origin}/server/${serverId}/channel/${channelId}#message-${item.id}`
@@ -1606,26 +1614,11 @@ export default function App() {
       return
     }
     setExpressionPicker(null)
+    if (hasSupabase) return notify('Figurinhas e mídias ficam temporariamente bloqueadas até receberem criptografia E2EE própria.')
     if (!can('send_messages')) return notify('Você não tem permissão para enviar mensagens neste servidor.')
-    if (!channel || channel.type !== 'text' || !user || !requireBackend() || !item.url) return notify('Não foi possível enviar a figurinha.')
-    try {
-      const response = await fetch(item.url)
-      if (!response.ok) throw new Error('Não foi possível baixar a figurinha.')
-      const blob = await response.blob()
-      const extension = blob.type === 'image/gif' ? 'gif' : blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg'
-      const isEmoji = item.expressionType === 'emoji'
-      const file = new File([blob], `${isEmoji ? 'emoji-' : ''}${item.name || 'figurinha'}.${extension}`, { type: blob.type || 'image/png' })
-      const path = `${channel.id}/${user.id}/${crypto.randomUUID()}.${extension}`
-      const { error: uploadError } = await supabase.storage.from('chat-attachments').upload(path, file, { contentType: file.type, upsert: false })
-      if (uploadError) return notify(uploadError.message)
-      const { error } = await supabase.from('messages').insert({
-        channel_id: channel.id, author_id: user.id, content: isEmoji ? 'Emoji' : 'Figurinha',
-        attachment_path: path, attachment_name: file.name.slice(0, 255), attachment_kind: 'sticker',
-        attachment_mime: file.type, attachment_size: file.size,
-      })
-      if (error) { await supabase.storage.from('chat-attachments').remove([path]); return notify(error.message) }
-      notify(isEmoji ? 'Emoji enviado' : 'Figurinha enviada')
-    } catch (error) { notify(error.message || 'Não foi possível enviar a figurinha.') }
+    const label = item.expressionType === 'emoji' ? item.emoji || item.name || 'Emoji' : `:${item.name || 'figurinha'}:`
+    setDraft((value) => `${value}${label}`)
+    requestAnimationFrame(() => composerInputRef.current?.focus())
   }
   useEffect(() => {
     if (!expressionPicker) return undefined
@@ -1661,10 +1654,10 @@ export default function App() {
     if (!messageMenu?.item) return null
     const item = messageMenu.item
     const own = item.author_id === user?.id
-    const hasReactions = Array.isArray(item.reactions) && item.reactions.length > 0
+    const hasReactions = !hasSupabase && Array.isArray(item.reactions) && item.reactions.length > 0
     const canEdit = own && !['photo', 'sticker'].includes(item.attachment_kind)
     const rows = [
-      { icon: <SmilePlus size={16} />, label: 'Adicionar reação', chevron: true, action: () => setMessageMenu((current) => current ? { ...current, reactionPicker: true } : current), keepOpen: true },
+      ...(!hasSupabase ? [{ icon: <SmilePlus size={16} />, label: 'Adicionar reação', chevron: true, action: () => setMessageMenu((current) => current ? { ...current, reactionPicker: true } : current), keepOpen: true }] : []),
       ...(hasReactions ? [{ icon: <Smile size={16} />, label: 'Ver reações', chevron: true, action: () => showMessageReactions(item) }] : []),
       { sep: true },
       ...(canEdit ? [{ icon: <Pencil size={16} />, label: 'Editar mensagem', action: () => editMessage(item) }] : []),
@@ -1672,7 +1665,7 @@ export default function App() {
       { icon: <Forward size={16} />, label: 'Encaminhar como rascunho', action: () => forwardMessage(item) },
       { sep: true },
       { icon: <Copy size={16} />, label: 'Copiar texto', action: () => navigator.clipboard?.writeText(item.content || '') },
-      { icon: <Pin size={16} />, label: pinnedMessageIds.includes(item.id) ? 'Desafixar mensagem' : 'Fixar mensagem', action: () => togglePinnedMessage(item) },
+      ...(!hasSupabase ? [{ icon: <Pin size={16} />, label: pinnedMessageIds.includes(item.id) ? 'Desafixar mensagem' : 'Fixar mensagem', action: () => togglePinnedMessage(item) }] : []),
       { icon: <BellOff size={16} />, label: 'Marcar como não lido', action: () => markMessageUnread(item) },
       { icon: <Link2 size={16} />, label: 'Copiar link da mensagem', action: () => void copyMessageLink(item) },
       { sep: true },
@@ -1681,8 +1674,8 @@ export default function App() {
     ]
     return createPortal(<div ref={messageMenuRef} className={`pc-message-menu ${messageMenu.sheet ? `pc-message-menu-sheet ${messageMenu.expanded ? 'expanded' : ''}` : ''}`} style={messageMenu.sheet ? undefined : { left: messageMenu.x, top: messageMenu.y, height: messageMenu.height, maxHeight: messageMenu.height, overflowY: 'hidden', transform: undefined }} onPointerDown={(event) => { event.stopPropagation(); startMessageSheetDrag(event) }} onPointerMove={moveMessageSheetDrag} onPointerUp={endMessageSheetDrag} onPointerCancel={endMessageSheetDrag} role="menu" aria-label="Opções da mensagem">
       {messageMenu.sheet && <div className="pc-message-sheet-grabber" aria-hidden="true" />}
-      <div className="pc-message-menu-emojis">{quickReactions.map((emoji) => <button key={emoji} type="button" title={`Reagir com ${emoji}`} onClick={() => { void toggleMessageReaction(item, emoji); setMessageMenu(null) }}>{emoji}</button>)}</div>
-      {messageMenu.reactionPicker && <div className="pc-message-menu-reaction-grid" role="group" aria-label="Escolha uma reação">{quickReactionEmojis(messages, 16, recentEmojis).map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleMessageReaction(item, emoji); setMessageMenu(null) }}>{emoji}</button>)}</div>}
+      {!hasSupabase && <div className="pc-message-menu-emojis">{quickReactions.map((emoji) => <button key={emoji} type="button" title={`Reagir com ${emoji}`} onClick={() => { void toggleMessageReaction(item, emoji); setMessageMenu(null) }}>{emoji}</button>)}</div>}
+      {!hasSupabase && messageMenu.reactionPicker && <div className="pc-message-menu-reaction-grid" role="group" aria-label="Escolha uma reação">{quickReactionEmojis(messages, 16, recentEmojis).map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleMessageReaction(item, emoji); setMessageMenu(null) }}>{emoji}</button>)}</div>}
       {rows.map((row, index) => row.sep ? <hr key={`sep-${index}`} /> : <button key={row.label} type="button" role="menuitem" className={`${row.danger ? 'danger' : ''} ${row.noop ? 'noop' : ''}`} onClick={() => { row.action?.(); if (!row.keepOpen) setMessageMenu(null) }}>{row.icon}<span>{row.label}</span>{row.chevron && <ChevronRight size={15} className="pc-message-menu-chevron" />}</button>)}
     </div>, document.body)
   }
@@ -1691,58 +1684,27 @@ export default function App() {
       setPinnedMessageIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [item.id, ...current])
       return
     }
-    if (!can('pin_messages')) return notify('Você não tem permissão para fixar mensagens neste canal.')
-    const pinned = pinnedMessageIds.includes(item.id)
-    const result = pinned
-      ? await supabase.from('message_pins').delete().eq('message_id', item.id).eq('channel_id', channelId)
-      : await supabase.from('message_pins').insert({ message_id: item.id, channel_id: channelId, pinned_by: user.id })
-    if (result.error) notify(result.error.message)
-    else setPinnedMessageIds((current) => pinned ? current.filter((id) => id !== item.id) : [item.id, ...current])
+    notify('Fixação fica temporariamente bloqueada para não criar metadados fora da mensagem cifrada.')
   }
   async function deleteMessage(item) {
-    if (!requireBackend()) return
+    if (!requireEncryptedMessaging()) return
     if (item.author_id !== user?.id && !can('manage_messages')) return notify('Você não tem permissão para gerenciar mensagens neste servidor.')
-    const { error } = await supabase.from('messages').delete().eq('id', item.id)
-    if (error) notify(error.message)
-    else {
-      if (item.attachment_path) await supabase.storage.from('chat-attachments').remove([item.attachment_path])
-      await loadMessages(channelId)
-    }
+    if (!hasSupabase) return setMessages((current) => current.filter((message) => message.id !== item.id))
+    setMessages((current) => current.filter((message) => message.id !== item.id))
+    await deleteEncryptedMessage(user.id, item.id)
+    try {
+      await sendEncryptedChannelEvent({ payload: { type: 'channel-message-delete', channelId: item.channel_id, messageId: item.id, authorId: item.author_id }, recipientIds: membersRef.current.map((member) => member.user_id) })
+    } catch (error) { notify(error.message || 'A exclusão local foi salva, mas não pôde ser entregue.') }
   }
   async function createPoll(event) {
     event.preventDefault()
-    const question = pollQuestion.trim()
-    const options = pollOptions.map((option) => option.trim()).filter(Boolean)
-    if (creatingPoll || !question || options.length < 2 || !channel || channel.type !== 'text' || !user || !requireBackend()) return
-    setCreatingPoll(true)
-    try {
-      const { data: message, error } = await supabase.from('messages').insert({ channel_id: channel.id, author_id: user.id, content: question, kind: 'poll' }).select('id').single()
-      if (error) { notify(error.message); return }
-      const { error: optionsError } = await supabase.from('message_poll_options').insert(options.map((label, position) => ({ message_id: message.id, label, position })))
-      if (optionsError) {
-        await supabase.from('messages').delete().eq('id', message.id)
-        notify(optionsError.message); return
-      }
-      setPollOpen(false)
-      setPollQuestion('')
-      setPollOptions(['', ''])
-      await loadMessages(channel.id)
-    } catch (error) { notify(error.message || 'Não foi possível publicar a enquete.') }
-    finally { setCreatingPoll(false) }
+    notify('Enquetes ficam temporariamente bloqueadas até receberem criptografia E2EE própria.')
   }
   async function votePoll(messageId, optionId, currentVote) {
-    if (votingPollId || !user || !requireBackend()) return
-    setVotingPollId(messageId)
-    try {
-      const result = currentVote === optionId
-        ? await supabase.from('message_poll_votes').delete().eq('message_id', messageId).eq('user_id', user.id)
-        : await supabase.from('message_poll_votes').upsert({ message_id: messageId, user_id: user.id, option_id: optionId }, { onConflict: 'message_id,user_id' })
-      if (result.error) notify(result.error.message)
-      else await loadMessages(channelId)
-    } catch (error) { notify(error.message || 'Não foi possível registrar o voto.') }
-    finally { setVotingPollId(null) }
+    notify('Votações ficam temporariamente bloqueadas até receberem criptografia E2EE própria.')
   }
   function chooseAttachment(event, kind) {
+    if (hasSupabase) { event.target.value = ''; return notify('Anexos ficam temporariamente bloqueados até receberem criptografia E2EE própria.') }
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
@@ -2221,7 +2183,7 @@ export default function App() {
 
       {storeOpen && <DeferredScreen><StoreView profile={profile} onClose={() => setStoreOpen(false)} onNotice={notify} onAcquire={applyStoreDecoration} onActivateMembership={activateMembership} /></DeferredScreen>}
 
-      {homeOpen && <HomeHub servers={servers} profile={profile} profileDecoration={profileAppearance.decoration} members={visibleMembers} messages={messages} requestedSection={homeSectionRequest} onRequestedSectionHandled={() => setHomeSectionRequest(null)} onNotice={notify} renderMemberProfileCard={renderMemberProfileCard} friendIds={friendIds} blockedIds={blockedIds} sentRequests={sentRequests} incomingRequests={incomingRequests} pendingRequests={pendingRequests.map((request) => ({ ...request, profile: pendingProfiles[request.requester_id] }))} onSendFriendRequest={sendFriendRequest} onRespondFriendRequest={respondFriendRequest} onCancelFriendRequest={cancelFriendRequest} onToggleBlock={toggleBlock} onUnreadChange={handleHomeUnread} onJoinServer={joinServer} onOpenServer={(targetId) => { setServerId(targetId); setHomeOpen(false); setMobileNav(false) }} call={call} callChannelName={channels.find((item) => item.id === call.channelId)?.name} onOpenCall={() => { setHomeOpen(false); setChannelId(call.channelId); setMobileNav(false) }} onOpenProfile={() => { setMobileNav(false); setShowMembers(false); setProfileOpen((open) => !open) }} onOpenSettings={() => setDialog({ kind: 'settings' })} soundboardOpen={soundboardOpen} soundboardVolume={soundboardVolume} soundboardTriggerRef={soundboardTriggerRef} onToggleSoundboard={() => setSoundboardOpen((open) => !open)} />}
+      {homeOpen && <HomeHub servers={servers} profile={profile} profileDecoration={profileAppearance.decoration} members={visibleMembers} messages={messages} requestedSection={homeSectionRequest} onRequestedSectionHandled={() => setHomeSectionRequest(null)} onNotice={notify} renderMemberProfileCard={renderMemberProfileCard} friendIds={friendIds} blockedIds={blockedIds} sentRequests={sentRequests} incomingRequests={incomingRequests} pendingRequests={pendingRequests.map((request) => ({ ...request, profile: pendingProfiles[request.requester_id] }))} onSendFriendRequest={sendFriendRequest} onRespondFriendRequest={respondFriendRequest} onCancelFriendRequest={cancelFriendRequest} onToggleBlock={toggleBlock} onUnreadChange={handleHomeUnread} onJoinServer={joinServer} onOpenServer={(targetId) => { setServerId(targetId); setHomeOpen(false); setMobileNav(false) }} call={call} callChannelName={channels.find((item) => item.id === call.channelId)?.name} onOpenCall={() => { setHomeOpen(false); setChannelId(call.channelId); setMobileNav(false) }} onOpenProfile={() => { setMobileNav(false); setShowMembers(false); setProfileOpen((open) => !open) }} onOpenSettings={() => setDialog({ kind: 'settings' })} soundboardOpen={soundboardOpen} soundboardVolume={soundboardVolume} soundboardTriggerRef={soundboardTriggerRef} onToggleSoundboard={() => setSoundboardOpen((open) => !open)} e2eeReady={e2eeReady} />}
 
       {(mobileNav || showMembers) && <div className="pc-mobile-scrim" onClick={() => { setMobileNav(false); setShowMembers(false) }} />}
       <aside className={`sidebar pc-sidebar ${mobileNav ? 'mobile-open' : ''} ${channelDragId ? 'reordering' : ''}`} onClick={(event) => event.stopPropagation()}>
@@ -2284,7 +2246,7 @@ export default function App() {
           </div>
           {call.joined && call.channelId === channel.id && <div className="pc-call-actions"><DeferredScreen><CallControls call={call} onChange={onCallTabChange} onNotice={notify} /></DeferredScreen><button className="pc-call-hangup" onClick={() => void call.leave()} title="Encerrar chamada" aria-label="Encerrar chamada"><span className="pc-hangup-icon" aria-hidden="true" /></button></div>}
         </div>{voiceChatOpen && VoiceChatPanel()}</div>
-          : <div className="chat pc-chat"><div className="chat-head pc-chat-head"><button className="pc-mobile-menu" title="Canais" onClick={() => setMobileNav(true)}><Menu size={20} /></button><Hash size={21} /><b className="chat-title">{channel?.name || 'Selecione um canal'}</b><span className="chat-topic">{server?.name}</span><div className="pc-head-spacer" /><button className="pc-icon" title="Notificações" onClick={() => notify('Configurações de notificação disponíveis por canal.')}><Bell size={19} /></button><button className={`pc-icon ${pinnedPanelOpen ? 'active' : ''}`} title="Mensagens fixadas" aria-label="Mensagens fixadas" aria-pressed={pinnedPanelOpen} onClick={() => setPinnedPanelOpen((open) => !open)}><Pin size={19} /></button><button className="pc-icon" title="Membros" aria-pressed={showMembers} onClick={() => setShowMembers(!showMembers)}><Users size={19} /></button><div className="pc-search"><Search size={16} /><SearchBar icon={false} placeholder={`Buscar em ${server?.name || 'Vision X'}`} value={search} onValueChange={setSearch} /></div>{pinnedPanelOpen && <div className="pc-pinned-panel"><header><Pin size={16} /><strong>Mensagens fixadas</strong></header>{pinnedMessageIds.length ? pinnedMessageIds.map((id) => { const pinned = messages.find((item) => item.id === id); return pinned ? <button type="button" key={id} onClick={() => { setPinnedPanelOpen(false); document.getElementById(`message-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}><span>{displayName(pinned.profiles)}</span><small>{pinned.content || pinned.attachment_name || 'Mensagem com anexo'}</small></button> : null }) : <p>Este canal não tem mensagens fixadas.</p>}</div>}</div>
+          : <div className="chat pc-chat"><div className="chat-head pc-chat-head"><button className="pc-mobile-menu" title="Canais" onClick={() => setMobileNav(true)}><Menu size={20} /></button><Hash size={21} /><b className="chat-title">{channel?.name || 'Selecione um canal'}</b><span className="chat-topic">{server?.name}{hasSupabase ? ` · E2EE ${e2eeConfigured ? (e2eeReady ? 'ativo' : 'conectando') : 'não configurado'}` : ''}</span><div className="pc-head-spacer" /><button className="pc-icon" title="Notificações" onClick={() => notify('Configurações de notificação disponíveis por canal.')}><Bell size={19} /></button><button className={`pc-icon ${pinnedPanelOpen ? 'active' : ''}`} title="Mensagens fixadas" aria-label="Mensagens fixadas" aria-pressed={pinnedPanelOpen} onClick={() => setPinnedPanelOpen((open) => !open)}><Pin size={19} /></button><button className="pc-icon" title="Membros" aria-pressed={showMembers} onClick={() => setShowMembers(!showMembers)}><Users size={19} /></button><div className="pc-search"><Search size={16} /><SearchBar icon={false} placeholder={`Buscar em ${server?.name || 'Vision X'}`} value={search} onValueChange={setSearch} /></div>{pinnedPanelOpen && <div className="pc-pinned-panel"><header><Pin size={16} /><strong>Mensagens fixadas</strong></header>{pinnedMessageIds.length ? pinnedMessageIds.map((id) => { const pinned = messages.find((item) => item.id === id); return pinned ? <button type="button" key={id} onClick={() => { setPinnedPanelOpen(false); document.getElementById(`message-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}><span>{displayName(pinned.profiles)}</span><small>{pinned.content || pinned.attachment_name || 'Mensagem com anexo'}</small></button> : null }) : <p>Este canal não tem mensagens fixadas.</p>}</div>}</div>
             <div key={channelId || 'empty-channel'} className="messages pc-messages"><div className="pc-chat-intro"><div className="pc-intro-symbol"><Hash size={27} /></div><h1>Bem-vindo a #{channel?.name || 'geral'}!</h1><p>Este é o começo deste canal.</p></div><div className={`pc-messages-content ${filteredMessages.length ? 'has-content' : ''}`}>{filteredMessages.map((item, index) => {
               const votes = item.pollVotes || []
               const ownVote = votes.find((vote) => vote.user_id === user?.id)?.option_id
@@ -2299,15 +2261,15 @@ export default function App() {
                   {item.attachment_kind === 'document' && item.attachmentUrl && <a className="pc-message-document" href={item.attachmentUrl} target="_blank" rel="noopener noreferrer"><FileText size={23} /><span>{item.attachment_name}</span><small>{item.attachment_size ? `${Math.max(1, Math.round(item.attachment_size / 1024))} KB` : ''}</small></a>}
                   {item.attachment_path && !item.attachmentUrl && <p>Não foi possível abrir este arquivo.</p>}
                   {item.attachment_kind !== 'sticker' && (!item.attachment_path || item.content !== defaultContent) && (hideAnnouncement ? <p className="pc-announcement-hidden">Conteúdo do aviso oculto</p> : inviteCodeFromText(item.content) ? <ServerInviteCard preview={invitePreviews[inviteCodeFromText(item.content)]} isMember={serverInviteIsMember(invitePreviews[inviteCodeFromText(item.content)], servers)} onJoin={joinServer} onOpen={(targetId) => { setServerId(targetId); setHomeOpen(false); setMobileNav(false) }} /> : <p>{item.content}{item.edited_at && <small className="pc-message-edited"> (editada)</small>}</p>)}
-                </>}{reactionGroups.length > 0 && <div className="pc-message-reactions">{reactionGroups.map((reaction) => <button type="button" key={reaction.emoji} className={reaction.users.includes(user?.id) ? 'active' : ''} aria-pressed={reaction.users.includes(user?.id)} disabled={!can('add_reactions')} onClick={() => toggleMessageReaction(item, reaction.emoji)}><span>{reaction.emoji}</span>{reaction.users.length}</button>)}</div>}</div><div className="pc-message-actions" role="toolbar" aria-label="Ações da mensagem">{can('add_reactions') && quickReactions.map((emoji) => <button type="button" className="pc-message-quick-reaction" key={emoji} title={`Reagir com ${emoji}`} aria-label={`Reagir com ${emoji}`} onClick={() => toggleMessageReaction(item, emoji)}>{emoji}</button>)}{item.author_id === user?.id && <button type="button" title="Editar mensagem" aria-label="Editar mensagem" onClick={() => editMessage(item)}><Pencil size={15} /></button>}<button type="button" title="Responder" aria-label="Responder" onClick={() => replyToMessage(item)}><Reply size={16} /></button>{(item.author_id === user?.id || can('manage_messages')) && <button type="button" className="danger" title="Excluir mensagem" aria-label="Excluir mensagem" onClick={() => deleteMessage(item)}><Trash2 size={15} /></button>}<button type="button" className="pc-message-menu-trigger" title="Mais opções" aria-label="Mais opções da mensagem" aria-expanded={messageMenu?.item?.id === item.id} onClick={(event) => openMessageMenu(event, item)}><MoreHorizontal size={16} /></button></div></article>
+                </>}{!hasSupabase && reactionGroups.length > 0 && <div className="pc-message-reactions">{reactionGroups.map((reaction) => <button type="button" key={reaction.emoji} className={reaction.users.includes(user?.id) ? 'active' : ''} aria-pressed={reaction.users.includes(user?.id)} disabled={!can('add_reactions')} onClick={() => toggleMessageReaction(item, reaction.emoji)}><span>{reaction.emoji}</span>{reaction.users.length}</button>)}</div>}</div><div className="pc-message-actions" role="toolbar" aria-label="Ações da mensagem">{!hasSupabase && can('add_reactions') && quickReactions.map((emoji) => <button type="button" className="pc-message-quick-reaction" key={emoji} title={`Reagir com ${emoji}`} aria-label={`Reagir com ${emoji}`} onClick={() => toggleMessageReaction(item, emoji)}>{emoji}</button>)}{item.author_id === user?.id && <button type="button" title="Editar mensagem" aria-label="Editar mensagem" onClick={() => editMessage(item)}><Pencil size={15} /></button>}<button type="button" title="Responder" aria-label="Responder" onClick={() => replyToMessage(item)}><Reply size={16} /></button>{(item.author_id === user?.id || can('manage_messages')) && <button type="button" className="danger" title="Excluir mensagem" aria-label="Excluir mensagem" onClick={() => deleteMessage(item)}><Trash2 size={15} /></button>}<button type="button" className="pc-message-menu-trigger" title="Mais opções" aria-label="Mais opções da mensagem" aria-expanded={messageMenu?.item?.id === item.id} onClick={(event) => openMessageMenu(event, item)}><MoreHorizontal size={16} /></button></div></article>
             })}<div ref={messageEndRef} /></div></div>
             <form className="pc-composer" onSubmit={submitMessage} onClick={(event) => event.stopPropagation()}>
               {selectedAttachment && <div className="pc-attachment-chip"><span>{selectedAttachment.kind === 'photo' ? <ImageIcon size={16} /> : <FileText size={16} />}{selectedAttachment.file.name}</span><button type="button" aria-label="Remover anexo" onClick={() => setSelectedAttachment(null)}><X size={15} /></button></div>}
-              <div className="pc-attachment-anchor"><button type="button" title="Anexos" aria-label="Anexos" aria-haspopup="menu" aria-expanded={attachmentMenuOpen} disabled={!can('attach_files') && !can('create_polls')} onClick={() => setAttachmentMenuOpen((open) => !open)}><Plus size={20} /></button>
+              {!hasSupabase && <div className="pc-attachment-anchor"><button type="button" title="Anexos" aria-label="Anexos" aria-haspopup="menu" aria-expanded={attachmentMenuOpen} disabled={!can('attach_files') && !can('create_polls')} onClick={() => setAttachmentMenuOpen((open) => !open)}><Plus size={20} /></button>
                 {attachmentMenuOpen && <div className="pc-attachment-menu" role="menu" aria-label="Anexos">{can('attach_files') && <button type="button" role="menuitem" onClick={() => { setAttachmentMenuOpen(false); photoInputRef.current?.click() }}><ImageIcon size={18} /> Foto</button>}{can('create_polls') && <button type="button" role="menuitem" onClick={() => { setAttachmentMenuOpen(false); setPollOpen(true) }}><ListChecks size={18} /> Enquete</button>}{can('attach_files') && <button type="button" role="menuitem" onClick={() => { setAttachmentMenuOpen(false); documentInputRef.current?.click() }}><FileText size={18} /> Documentos</button>}</div>}
                 <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseAttachment(event, 'photo')} />
                 <input ref={documentInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.odt,.rtf" hidden onChange={(event) => chooseAttachment(event, 'document')} />
-              </div>
+              </div>}
               <textarea ref={composerInputRef} value={draft} maxLength={4000} spellCheck={readSettings().spellcheck} disabled={!can('send_messages')} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitMessage() } }} placeholder={can('send_messages') ? `Conversar em # ${channel?.name || 'canal'}` : 'Você não tem permissão para enviar mensagens neste canal'} rows={1} /><button type="button" className="pc-expr-trigger" title="Figurinhas" aria-label="Figurinhas" disabled={!can('send_messages')} onClick={(event) => openExpressionPicker(event, 'sticker')}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-face-slightly-smiling-plus preview-icon"><path d="M13.267 2.08a10 10 0 108.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 01-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg></button><button type="submit" title="Enviar" disabled={!can('send_messages') || sendingMessage || (!draft.trim() && !selectedAttachment)}><Send size={18} /></button>
             </form>
           </div>}
