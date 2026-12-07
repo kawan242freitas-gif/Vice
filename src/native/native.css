@@ -95,6 +95,32 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-list-heading { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 12px; color: #d7d9df; font-size: 13px; font-weight: 700; }
 .native-list-heading svg { color: #777b87; }
 .native-friend-list { height: calc(100% - 94px); overflow: auto; scrollbar-color: #393c45 transparent; }
+.native-add-friend-page { height: calc(100% - 64px); overflow: auto; background: #08090b; color: #e7e8ed; }
+.native-add-friend-content { max-width: 890px; padding: 20px 30px 48px; }
+.native-add-friend-intro { display: flex; align-items: flex-start; justify-content: space-between; min-height: 67px; }
+.native-add-friend-intro h1 { margin: 0 0 7px; color: #e7e8ed; font-size: 20px; letter-spacing: -.02em; }
+.native-add-friend-intro p { margin: 0; color: #b6b8c0; font-size: 13px; }
+.native-add-friend-intro img { width: 106px; height: 82px; margin: -12px 16px 0 0; object-fit: contain; filter: drop-shadow(0 10px 16px #6b54ff44); }
+.native-add-friend-form { overflow: hidden; border: 1px solid #2c2f37; border-radius: 15px; background: #08090b; }
+.native-add-friend-user-row { display: flex; align-items: center; gap: 12px; min-height: 55px; padding: 10px 12px; border-bottom: 1px solid #2a2c32; }
+.native-add-friend-user-row input { flex: 1; min-width: 0; height: 36px; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: #f4f4f6; box-shadow: none !important; }
+.native-add-friend-user-row input::placeholder, .native-add-friend-message-row textarea::placeholder { color: #777b87; }
+.native-add-friend-user-row button { height: 34px; padding: 0 13px; border-radius: 7px; background: #4d5ac3; color: #d7dbff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.native-add-friend-user-row button:not(:disabled):hover { background: #6471e8; color: #fff; }
+.native-add-friend-user-row button:disabled { cursor: not-allowed; opacity: .55; }
+.native-add-friend-message-row { position: relative; min-height: 91px; padding: 10px 12px 24px; }
+.native-add-friend-message-row textarea { width: 100%; min-height: 65px; resize: none; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: #dfe1e8; font: inherit; font-size: 13px; box-shadow: none !important; }
+.native-add-friend-message-row span { position: absolute; right: 12px; bottom: 10px; color: #8b8e99; font-size: 12px; }
+.native-add-friend-helper { margin: 10px 0 0; color: #9ea1ab; font-size: 12px; }
+.native-add-friend-success { margin-top: 12px; color: #62d99a; font-size: 12px; }
+.native-add-friend-discover { margin: 20px -30px 0; padding: 21px 30px 0; border-top: 1px solid #25272d; }
+.native-add-friend-discover h2 { margin: 0 0 7px; color: #dfe1e7; font-size: 19px; }
+.native-add-friend-discover p { max-width: 850px; margin: 0 0 18px; color: #d1d3da; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.native-public-servers-button { display: flex; align-items: center; gap: 11px; width: 400px; max-width: 100%; height: 56px; padding: 0 13px; border: 1px solid #2c2f37; border-radius: 8px; background: #08090b; color: #dfe1e7; text-align: left; }
+.native-public-servers-button:hover { border-color: #5865f2; background: #11131a; }
+.native-public-servers-button span { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 8px; background: #3ba55d; color: #fff; }
+.native-public-servers-button strong { flex: 1; font-size: 13px; }
+.native-public-servers-button > svg { color: #aeb2bd; }
 .native-friend-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 63px; margin: 2px 0; padding: 8px 10px; border-radius: 10px; background: transparent; text-align: left; transition: background .16s, box-shadow .16s; }
 .native-friend-row::before { position: absolute; top: 0; right: 0; left: 0; height: 1px; content: ""; background: #24262b; pointer-events: none; }
 .native-friend-row:hover, .native-friend-row.is-selected { background: #17191f; box-shadow: none; }

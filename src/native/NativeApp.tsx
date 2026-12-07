@@ -210,6 +210,46 @@ function NitroView() {
   )
 }
 
+function AddFriendView() {
+  const [username, setUsername] = useState('')
+  const [message, setMessage] = useState('')
+  const [sent, setSent] = useState(false)
+  const canSend = username.trim().length > 0
+
+  return (
+    <section className="native-add-friend-page" aria-label="Adicionar amigo">
+      <div className="native-add-friend-content">
+        <div className="native-add-friend-intro">
+          <div>
+            <h1>Adicionar amigo</h1>
+            <p>Você pode adicionar amigos com o nome de usuário Discord deles.</p>
+          </div>
+          <img src="/nitro/hero-mascot.png" alt="Mascote do POLCORD" />
+        </div>
+
+        <form className="native-add-friend-form" onSubmit={(event) => { event.preventDefault(); if (canSend) setSent(true) }}>
+          <div className="native-add-friend-user-row">
+            <input value={username} onChange={(event) => { setUsername(event.target.value); setSent(false) }} placeholder="Insira um nome de usuário" aria-label="Nome de usuário" />
+            <button type="submit" disabled={!canSend}>Enviar pedido de amizade</button>
+          </div>
+          <div className="native-add-friend-message-row">
+            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={120} placeholder="Personalize sua solicitação (opcional)" aria-label="Mensagem opcional" />
+            <span>{message.length}</span>
+          </div>
+        </form>
+        <p className="native-add-friend-helper">O que você escrever aqui também aparecerá nas suas mensagens diretas se vocês se tornarem amigos.</p>
+        {sent && <div className="native-add-friend-success">Pedido de amizade preparado para <strong>{username.trim()}</strong>.</div>}
+
+        <section className="native-add-friend-discover">
+          <h2>Outros lugares para fazer amigos</h2>
+          <p>Ninguém vem à cabeça? Confira nossa lista de servidores públicos que tem todas as tribos, de jogos a culinária, música, anime e muito mais.</p>
+          <button type="button" className="native-public-servers-button"><span><Compass size={20} /></span><strong>Explorar Servidores Públicos</strong><ChevronRight size={21} /></button>
+        </section>
+      </div>
+    </section>
+  )
+}
+
 export default function NativeApp() {
   const [activeServer, setActiveServer] = useState('Início')
   const [activeMenu, setActiveMenu] = useState('Amigos')
@@ -217,6 +257,7 @@ export default function NativeApp() {
   const [query, setQuery] = useState('')
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
+  const [showAddFriend, setShowAddFriend] = useState(false)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
 
@@ -295,7 +336,7 @@ export default function NativeApp() {
         </div>
         <nav className="native-menu" aria-label="Menu do usuário">
           {menuButtons.map(({ label, icon: Icon, badge }) => (
-            <button key={label} className={`native-menu-item${activeMenu === label ? ' is-active' : ''}`} onClick={() => setActiveMenu(label)}>
+            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false) }}>
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
               {badge && <small>{badge}</small>}
@@ -333,12 +374,26 @@ export default function NativeApp() {
       </aside>
 
       <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}`}>
-        {activeMenu === 'Página do Nitro' ? <NitroView /> : <>
+        {activeMenu === 'Página do Nitro' ? <NitroView /> : showAddFriend ? <>
+        <header className="native-main-header">
+          <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
+          <div className="native-header-tabs">
+            {['Disponível', 'Todos'].map((item) => <button key={item} className={filter === item ? 'is-active' : ''} onClick={() => setShowAddFriend(false)}>{item}</button>)}
+            <button className="native-add-friend is-active" onClick={() => setShowAddFriend(true)}><Plus size={15} />Adicionar amigo</button>
+          </div>
+          <div className="native-header-actions">
+            <IconButton label="Caixa de entrada" icon={MessageCircle} />
+            {updateAvailable && <button className="native-update-button" type="button" aria-label={isUpdating ? 'Atualizando aplicativo' : 'Baixar atualização'} title={isUpdating ? 'Atualizando aplicativo' : 'Baixar atualização'} onClick={() => void handleUpdate()} disabled={isUpdating}>{isUpdating ? <LoaderCircle size={17} className="is-spinning" /> : <Download size={17} />}<span>{isUpdating ? 'Atualizando' : 'Atualizar'}</span></button>}
+            <IconButton label="Notificações" icon={Bell} />
+          </div>
+        </header>
+        <AddFriendView />
+        </> : <>
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
             {['Disponível', 'Todos'].map((item) => <button key={item} className={filter === item ? 'is-active' : ''} onClick={() => setFilter(item)}>{item}</button>)}
-            <button className="native-add-friend"><Plus size={15} />Adicionar amigo</button>
+            <button className="native-add-friend" onClick={() => setShowAddFriend(true)}><Plus size={15} />Adicionar amigo</button>
           </div>
           <div className="native-header-actions">
             <IconButton label="Caixa de entrada" icon={MessageCircle} />
