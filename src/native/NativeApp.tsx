@@ -4,12 +4,19 @@ import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 import type { LucideIcon } from 'lucide-react'
 import {
+  ArrowRight,
+  BadgeCheck,
   Bell,
+  CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   Compass,
+  Gift,
   Gamepad2,
   Gem,
+  Heart,
   Headphones,
   Home,
   MessageCircle,
@@ -17,12 +24,18 @@ import {
   MicOff,
   MoreVertical,
   Plus,
+  Palette,
+  Play,
   Search,
   Settings,
   ShoppingBag,
   SlidersHorizontal,
+  Sparkles,
+  Star,
+  Upload,
   UsersRound,
   Volume2,
+  WandSparkles,
   X,
   Zap,
 } from 'lucide-react'
@@ -98,6 +111,104 @@ function IconButton({ label, icon: Icon, active = false, onClick }: { label: str
   )
 }
 
+type NitroArtworkKind = 'gold' | 'orb' | 'profile' | 'voice' | 'weapon' | 'stream' | 'colors' | 'emoji' | 'upload'
+
+function NitroArtwork({ kind }: { kind: NitroArtworkKind }) {
+  const icons: Record<NitroArtworkKind, LucideIcon> = {
+    gold: Star,
+    orb: Sparkles,
+    profile: WandSparkles,
+    voice: MessageCircle,
+    weapon: Zap,
+    stream: Play,
+    colors: Palette,
+    emoji: Sparkles,
+    upload: Upload,
+  }
+  const ArtworkIcon = icons[kind]
+  return (
+    <div className={`native-nitro-art native-nitro-art--${kind}`} aria-hidden="true">
+      <span className="native-nitro-art-glow" />
+      <ArtworkIcon size={kind === 'weapon' ? 54 : 50} strokeWidth={1.4} />
+      {kind === 'orb' && <span className="native-nitro-orb native-nitro-orb--one"><Sparkles size={22} /></span>}
+      {kind === 'orb' && <span className="native-nitro-orb native-nitro-orb--two"><Sparkles size={17} /></span>}
+      {kind === 'profile' && <span className="native-nitro-profile-card" />}
+      {kind === 'colors' && <span className="native-nitro-color-swatch" />}
+      {kind === 'emoji' && <span className="native-nitro-emoji-face">:)</span>}
+    </div>
+  )
+}
+
+function NitroCard({ badge, title, description, kind, featured = false }: { badge?: string; title: string; description: string; kind: NitroArtworkKind; featured?: boolean }) {
+  return (
+    <article className={`native-nitro-card${featured ? ' native-nitro-card--featured' : ''}`}>
+      <div className="native-nitro-card-art">
+        {badge && <span className="native-nitro-badge">{badge}</span>}
+        <NitroArtwork kind={kind} />
+      </div>
+      <div className="native-nitro-card-copy">
+        <strong>{title}</strong>
+        <span>{description}</span>
+        {featured && <button className="native-nitro-reward-button">Desbloquear recompensa <ArrowRight size={15} /></button>}
+      </div>
+    </article>
+  )
+}
+
+function NitroView() {
+  const [category, setCategory] = useState('Melhor do Nitro')
+  const categories = ['Melhor do Nitro', 'Aparência e estilo', 'Melhorias do Discord', 'Extras VIP']
+
+  return (
+    <section className="native-nitro-page" aria-label="Página do Nitro">
+      <div className="native-nitro-notice"><span>Equicord has been updated!</span><button>Restart</button><X size={16} /></div>
+      <div className="native-nitro-toolbar">
+        <div className="native-nitro-wordmark"><BadgeCheck size={20} fill="currentColor" /><strong>NITRO</strong></div>
+        <div className="native-nitro-toolbar-actions"><button aria-label="Adicionar aos favoritos"><Heart size={17} /></button><button className="native-nitro-gift-button"><Gift size={16} />Presentear Nitro</button></div>
+      </div>
+
+      <section className="native-nitro-hero">
+        <div className="native-nitro-hero-copy">
+          <span className="native-nitro-eyebrow">BOM DIA,</span>
+          <strong>SUBLIME</strong>
+          <p>EXPLORE O QUE HÁ DE NOVO</p>
+        </div>
+        <div className="native-nitro-hero-art"><img src="/nitro/hero-mascot.png" alt="Mascote espacial do Nitro" /></div>
+      </section>
+
+      <h2 className="native-nitro-section-title">EXPLORE O QUE HÁ DE NOVO</h2>
+      <div className="native-nitro-card-grid native-nitro-card-grid--new">
+        <NitroCard badge="RECOMPENSAS" title="Nitro Ouro" description="Assinante desde 05/09/26 · 6 meses" kind="gold" featured />
+        <NitroCard badge="TERMINA EM 21 DE DEZ." title="Uma última entrega de Orbs" description="As distribuições mensais de Orbs terminam em 21 de dezembro." kind="orb" />
+        <NitroCard badge="NOVO" title="Dê ao Discord um novo visual no estilo Vice City" description="Experimente um tema personalizado e deixe cada canal com a sua cara." kind="profile" />
+      </div>
+
+      <div className="native-nitro-card-grid native-nitro-card-grid--features">
+        <NitroCard title="Envios de 1GB" description="Seu limite de envios acaba de subir para 1GB." kind="upload" />
+        <NitroCard title="Ganhe mais Orbs com Nitro" description="Agora suas vitórias nas missões se tornam mega vitórias com recompensas extras." kind="orb" />
+        <NitroCard title="Estilos de nome exibido" description="Misture e combine estilos para criar um nome exibido único." kind="profile" />
+      </div>
+
+      <h2 className="native-nitro-section-title">RECOMPENSAS DO NITRO</h2>
+      <div className="native-nitro-card-grid native-nitro-card-grid--rewards">
+        <NitroCard badge="NOVO" title="Transforme sua voz em qualquer chamada" description="Deixe a noite de jogos mais imersiva e divertida com filtros de voz." kind="voice" featured />
+        <NitroCard title="Carregue Nitro junto com o seu equipamento" description="Destaque-se desde a sua primeira partida." kind="weapon" />
+      </div>
+
+      <div className="native-nitro-favorites-heading"><div><h2>OLHA SÓ ESTES FAVORITOS DO NITRO</h2><div className="native-nitro-tabs">{categories.map((item) => <button key={item} className={category === item ? 'is-active' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div></div><div className="native-nitro-carousel-actions"><button aria-label="Anterior"><ChevronLeft size={18} /></button><button aria-label="Próximo"><ChevronRight size={18} /></button></div></div>
+      <div className="native-nitro-card-grid native-nitro-card-grid--favorites">
+        <NitroCard title="2 impulsos de servidor + 30% de desconto" description="Apoie os servidores que você ama com benefícios extras." kind="gold" />
+        <NitroCard title="Personalize seu perfil" description="Explore todas as formas de personalizar sua presença." kind="profile" />
+        <NitroCard title="Transmissões em HD" description="Compartilhe cada momento decisivo em alta definição." kind="stream" />
+        <NitroCard title="Temas coloridos" description="Crie o seu tema perfeito ou escolha uma combinação pronta." kind="colors" />
+        <NitroCard title="Emojis personalizados em qualquer lugar" description="Empolgue, zoe e mande memes com estilo." kind="emoji" />
+      </div>
+
+      <section className="native-nitro-gift-panel"><div><h2>Presentear Nitro</h2><p>Dando o Nitro de presente a alguém, a pessoa terá acesso à personalização de perfil, emojis e funcionalidades superpoderosas de chat.</p><button className="native-nitro-gift-button"><Gift size={16} />Presentear Nitro</button></div><div className="native-nitro-gift-art"><div className="native-nitro-gift-box"><span /><span /><span /></div><Sparkles size={38} /></div></section>
+    </section>
+  )
+}
+
 export default function NativeApp() {
   const [activeServer, setActiveServer] = useState('Início')
   const [activeMenu, setActiveMenu] = useState('Amigos')
@@ -142,7 +253,7 @@ export default function NativeApp() {
           <button className="native-window-control native-window-control--close" aria-label="Fechar" onClick={() => void getCurrentWindow().close()}><Circle size={13} fill="currentColor" strokeWidth={2} /></button>
         </div>
       </div>
-      <div className="native-shell">
+      <div className={`native-shell${activeMenu === 'Página do Nitro' ? ' native-shell--nitro' : ''}`}>
       <aside className="native-server-rail" aria-label="Navegação principal">
         <div className="native-rail-logo" aria-label="POLCORD">P</div>
         <div className="native-rail-separator" />
@@ -201,7 +312,8 @@ export default function NativeApp() {
         </div>
       </aside>
 
-      <main className="native-main">
+      <main className={`native-main${activeMenu === 'Página do Nitro' ? ' native-main--nitro' : ''}`}>
+        {activeMenu === 'Página do Nitro' ? <NitroView /> : <>
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
@@ -230,9 +342,10 @@ export default function NativeApp() {
             {!visibleFriends.length && <div className="native-empty">Nenhum amigo encontrado.</div>}
           </div>
         </section>
+        </>}
       </main>
 
-      <aside className="native-active-panel">
+      {activeMenu !== 'Página do Nitro' && <aside className="native-active-panel">
         <div className="native-active-heading"><strong>Ativo agora</strong><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
         <div className="native-active-list">
           {activeCards.map((card) => (
@@ -243,7 +356,7 @@ export default function NativeApp() {
             </article>
           ))}
         </div>
-      </aside>
+      </aside>}
       </div>
     </div>
   )
