@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react'
+import { useDialog } from 'react-aria'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
@@ -269,10 +272,83 @@ function AddFriendView() {
 
 type DirectMessage = { author: string; text: string; time: string; own?: boolean }
 
+const NativeEmojiPicker = lazy(() => import('emoji-picker-react'))
+
+function NativeEmojiMenu({ anchorRef, onPick, onClose }: { anchorRef: { current: HTMLButtonElement | null }; onPick: (emoji: string) => void; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const { refs, floatingStyles } = useFloating({
+    placement: 'top-end',
+    strategy: 'fixed',
+    middleware: [offset(12), flip({ padding: 16 }), shift({ padding: 16 })],
+    whileElementsMounted: autoUpdate,
+  })
+  const { dialogProps } = useDialog({ 'aria-label': 'Seletor de emojis' }, dialogRef)
+
+  useEffect(() => {
+    refs.setReference(anchorRef.current)
+  }, [anchorRef, refs])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (!dialogRef.current?.contains(target) && !anchorRef.current?.contains(target)) onClose()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('pointerdown', handlePointerDown, true)
+    dialogRef.current?.focus()
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('pointerdown', handlePointerDown, true)
+    }
+  }, [anchorRef, onClose])
+
+  const content = (
+    <div
+      ref={(node) => {
+        dialogRef.current = node
+        refs.setFloating(node)
+      }}
+      {...dialogProps}
+      className="native-emoji-menu"
+      style={floatingStyles}
+      tabIndex={-1}
+    >
+      <header className="native-emoji-menu-head">
+        <div>
+          <span className="native-emoji-menu-kicker">EXPRESSÕES</span>
+          <strong>Escolha um emoji</strong>
+        </div>
+        <button type="button" aria-label="Fechar seletor de emojis" onClick={onClose}><X size={16} /></button>
+      </header>
+      <div className="native-emoji-menu-body">
+        <Suspense fallback={<div className="native-emoji-menu-loading">Carregando emojis...</div>}>
+          <NativeEmojiPicker
+            theme="dark"
+            lazyLoadEmojis
+            searchPlaceholder="Pesquisar emoji"
+            previewConfig={{ showPreview: false }}
+            onEmojiClick={(item) => onPick(item.emoji)}
+          />
+        </Suspense>
+      </div>
+      <footer className="native-emoji-menu-foot"><span>Selecione para inserir na conversa</span><kbd>ESC</kbd></footer>
+    </div>
+  )
+
+  return createPortal(content, document.body)
+}
+
 function DirectMessageView({ contact }: { contact: string }) {
   const initials = contact.slice(0, 2).toUpperCase()
   const contactOnline = directContactOnline(contact)
   const [draft, setDraft] = useState('')
+  const [expressionPickerOpen, setExpressionPickerOpen] = useState(false)
+  const expressionTriggerRef = useRef<HTMLButtonElement>(null)
   const [messages, setMessages] = useState<DirectMessage[]>([
     { author: contact, text: 'Oi! Tudo bem por aí?', time: 'Ontem às 20:41' },
     { author: 'Sublime', text: 'Tudo certo! O que você está fazendo?', time: 'Ontem às 20:42', own: true },
@@ -316,13 +392,92 @@ function DirectMessageView({ contact }: { contact: string }) {
       <form className="native-direct-composer" onSubmit={sendMessage}>
         <button type="button" aria-label="Adicionar anexo"><Plus size={20} /></button>
         <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Conversar em @${contact}`} aria-label={`Mensagem para ${contact}`} />
-        <div className="native-direct-composer-actions"><button type="button" aria-label="Enviar presente"><Gift size={18} /></button><button type="button" aria-label="Adicionar arquivo"><FilePlus2 size={18} /></button><button type="button" aria-label="Adicionar emoji"><Smile size={18} /></button><button type="submit" aria-label="Enviar mensagem" disabled={!draft.trim()}><Sparkles size={18} /></button></div>
+        <div className="native-direct-composer-actions"><button ref={expressionTriggerRef} type="button" aria-label="Adicionar emoji" aria-expanded={expressionPickerOpen} onClick={() => setExpressionPickerOpen((open) => !open)}><Smile size={18} /></button></div>
       </form>
+      {expressionPickerOpen && <NativeEmojiMenu anchorRef={expressionTriggerRef} onPick={(emoji) => { setDraft((value) => `${value}${emoji}`); setExpressionPickerOpen(false) }} onClose={() => setExpressionPickerOpen(false)} />}
     </section>
   )
 }
 
-function DirectProfilePanel({ contact }: { contact: string }) {
+type ProfileTab = 'Atividade' | 'Amigos mútuos' | 'Servidores mútuos'
+
+const profileActivities = [
+  { title: 'Instinto – Ao Vivo', detail: 'Música · 4h atrás', icon: '♪' },
+  { title: 'Blood Strike', detail: 'Jogo · 2d atrás', icon: 'B' },
+  { title: 'Rob Run', detail: 'Jogo · 4d atrás', icon: 'R' },
+  { title: 'Roblox', detail: 'Jogo · Há 4 sem.', icon: 'R' },
+]
+
+const profileMutualFriends = [
+  { name: '! Mia', initials: 'M', detail: 'MCH', online: true },
+  { name: '! salem', initials: 'S', detail: 'Em um servidor em comum', online: false },
+  { name: 'Barbie', initials: 'B', detail: 'PRT', online: false },
+  { name: '! Mxrcos', initials: 'MX', detail: 'HOST', online: false },
+  { name: 'michel', initials: 'M', detail: 'AFTL', online: true },
+  { name: 'C5 LittleSpooky', initials: 'C5', detail: '', online: false },
+]
+
+const profileMutualServers = [
+  { name: 'Projeto X', detail: '#19855 Jotaene Espancaweb', initials: 'X' },
+  { name: 'VILLA', detail: 'JUNIN FEMMEDEUS', initials: 'V' },
+  { name: 'HOST - SEASON 3', detail: '#369 Junin Espancaweb', initials: 'H' },
+  { name: 'Hype Roleplay', detail: '', initials: 'H' },
+  { name: 'Rise #2ANOS', detail: '#1857 · Jn Espancaweb', initials: 'R' },
+  { name: 'Metrópole', detail: '#38214 Julio Aguiar', initials: 'M' },
+  { name: 'Cidade Alta RP', detail: '', initials: 'A' },
+  { name: 'Rua 2 | R2RP', detail: '#3820 Juninho Eneas', initials: 'R' },
+  { name: 'ECCO', detail: 'Juninho Eneas | 761', initials: 'E' },
+  { name: 'Liga das Tropas', detail: '#77349 · Juninzn57', initials: 'LT' },
+]
+
+function DirectProfileModal({ contact, onClose }: { contact: string; onClose: () => void }) {
+  const [tab, setTab] = useState<ProfileTab>('Atividade')
+  const initials = contact.slice(0, 2).toUpperCase()
+  const contactOnline = directContactOnline(contact)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  return createPortal(
+    <div className="native-profile-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="native-profile-modal" role="dialog" aria-modal="true" aria-label={`Perfil completo de ${contact}`} onMouseDown={(event) => event.stopPropagation()}>
+        <button type="button" className="native-profile-modal-close" onClick={onClose} aria-label="Fechar perfil"><X size={18} /></button>
+        <div className="native-profile-modal-grid">
+          <aside className="native-profile-identity">
+            <div className="native-profile-cover" />
+            <div className="native-profile-avatar"><Avatar initials={initials} online={contactOnline} size="large" /></div>
+            <div className="native-profile-identity-copy">
+              <h2>{contact}</h2>
+              <p>@{contact.toLowerCase().replaceAll(' ', '')} · son of the king</p>
+              <div className="native-profile-badges"><span><Gamepad2 size={14} /></span><span><Sparkles size={14} /></span><span><MessageCircle size={14} /></span><span><Star size={14} /></span></div>
+              <div className="native-profile-actions"><button type="button" className="native-profile-message"><MessageCircle size={15} />Mensagem</button><button type="button" aria-label="Adicionar amigo"><UserPlus size={16} /></button><button type="button" aria-label="Mais opções"><MoreVertical size={17} /></button></div>
+              <a className="native-profile-link" href={`https://polcord.app/${contact.toLowerCase().replaceAll(' ', '')}`} target="_blank" rel="noreferrer"><Link2 size={14} />polcord.app/{contact.toLowerCase().replaceAll(' ', '')}</a>
+              <dl className="native-profile-meta"><div><dt>Membro desde</dt><dd>16 de nov. de 2018</dd></div><div><dt>Amigos desde</dt><dd>19 de nov. de 2026</dd></div></dl>
+              <div className="native-profile-connections"><span>Conexões</span><p><span className="native-profile-connection-icon is-green">S</span>Spotify ↗</p><p><span className="native-profile-connection-icon is-purple">T</span>Twitch ↗</p></div>
+              <div className="native-profile-note"><span>Nota (visível apenas para você)</span><em>Clique para adicionar uma nota</em></div>
+            </div>
+          </aside>
+          <main className="native-profile-details">
+            <nav className="native-profile-tabs" aria-label="Seções do perfil">
+              {(['Atividade', 'Amigos mútuos', 'Servidores mútuos'] as ProfileTab[]).map((item) => <button type="button" key={item} className={tab === item ? 'is-active' : ''} aria-selected={tab === item} onClick={() => setTab(item)}>{item === 'Amigos mútuos' ? '7 amigos mútuos' : item === 'Servidores mútuos' ? '11 servidores mútuos' : item}</button>)}
+            </nav>
+            <div className="native-profile-tab-content">
+              {tab === 'Atividade' && <section><h3>Atividade recente</h3><div className="native-profile-activity-list">{profileActivities.map((activity) => <article className="native-profile-activity-card" key={activity.title}><span className="native-profile-activity-art">{activity.icon}</span><div><strong>{activity.title}</strong><span>{activity.detail}</span></div><MoreVertical size={16} /></article>)}</div></section>}
+              {tab === 'Amigos mútuos' && <section><h3>Amigos que vocês têm em comum</h3><div className="native-profile-mutual-list">{profileMutualFriends.map((friend) => <div className="native-profile-mutual-row" key={friend.name}><Avatar initials={friend.initials} online={friend.online} size="medium" /><div><strong>{friend.name}</strong>{friend.detail && <span>{friend.detail}</span>}</div></div>)}</div></section>}
+              {tab === 'Servidores mútuos' && <section><h3>Servidores que vocês têm em comum</h3><div className="native-profile-server-list">{profileMutualServers.map((server) => <div className="native-profile-server-row" key={server.name}><span className="native-profile-server-icon">{server.initials}</span><div><strong>{server.name}</strong>{server.detail && <span>{server.detail}</span>}</div></div>)}</div></section>}
+            </div>
+          </main>
+        </div>
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
+function DirectProfilePanel({ contact, onOpenFullProfile }: { contact: string; onOpenFullProfile: () => void }) {
   const initials = contact.slice(0, 2).toUpperCase()
   const contactOnline = directContactOnline(contact)
   return (
@@ -330,9 +485,9 @@ function DirectProfilePanel({ contact }: { contact: string }) {
       <div className="native-dm-profile-cover" />
       <div className="native-dm-profile-avatar"><Avatar initials={initials} online={contactOnline} size="large" /></div>
       <div className="native-dm-profile-actions"><button aria-label="Adicionar amigo"><UserPlus size={16} /></button><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
-      <div className="native-dm-profile-copy"><h2>{contact.toUpperCase()}</h2><p>{contact.toLowerCase()}zin1065</p><div className="native-dm-profile-badges"><span>🎮</span><span>⚔️</span><span>💻</span><span>♟</span></div><p className="native-dm-profile-mutual">👥 6 amigos mútuos&nbsp; · &nbsp;5 servidores mútuos</p></div>
+      <div className="native-dm-profile-copy"><h2>{contact.toUpperCase()}</h2><p>{contact.toLowerCase()}zin1065</p><div className="native-dm-profile-badges"><span>🎮</span><span>⚔️</span><span>💻</span><span>♟</span></div><p className="native-dm-profile-mutual"><span className="native-mutual-avatars" aria-hidden="true">{['M', 'S', 'B'].map((avatar) => <Avatar key={avatar} initials={avatar} size="small" />)}</span><span className="native-mutual-copy">6 amigos mútuos&nbsp; · &nbsp;5 servidores mútuos</span></p></div>
       <div className="native-dm-profile-details"><strong>Sobre mim</strong><p>Disponível para conversar e jogar.</p><strong>Membro desde</strong><p>8 de mai. de 2018</p></div>
-      <button className="native-dm-profile-button">Ver Perfil Completo</button>
+      <button className="native-dm-profile-button" onClick={onOpenFullProfile}>Ver Perfil Completo</button>
     </aside>
   )
 }
@@ -446,6 +601,7 @@ export default function NativeApp() {
   const [muted, setMuted] = useState(false)
   const [showAddFriend, setShowAddFriend] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [profileModalContact, setProfileModalContact] = useState<string | null>(null)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
 
@@ -524,7 +680,7 @@ export default function NativeApp() {
         </div>
         <nav className="native-menu" aria-label="Menu do usuário">
           {menuButtons.map(({ label, icon: Icon, badge }) => (
-            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend && !activeDm && !settingsOpen ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false); setActiveDm(null); setSettingsOpen(false) }}>
+            <button key={label} className={`native-menu-item${activeMenu === label && !showAddFriend && !activeDm && !settingsOpen ? ' is-active' : ''}`} onClick={() => { setActiveMenu(label); setShowAddFriend(false); setActiveDm(null); setProfileModalContact(null); setSettingsOpen(false) }}>
               <Icon size={18} strokeWidth={1.8} />
               <span>{label}</span>
               {badge && <small>{badge}</small>}
@@ -539,7 +695,7 @@ export default function NativeApp() {
         </div>
         <div className="native-dm-list">
           {directMessages.map((name, index) => (
-            <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false); setSettingsOpen(false) }}>
+            <button className={`native-dm-row${activeDm === name ? ' is-active' : ''}`} key={name} onClick={() => { setActiveDm(name); setActiveMenu('Amigos'); setShowAddFriend(false); setProfileModalContact(null); setSettingsOpen(false) }}>
               <Avatar initials={name.slice(0, 2).toUpperCase()} online={directContactOnline(name)} size="small" />
               <span>{name}</span>
               {index === 5 && <b>OFICIAL</b>}
@@ -556,7 +712,7 @@ export default function NativeApp() {
             </button>
             <button className="native-dock-action" aria-label="Configurações de áudio"><ChevronDown size={16} /></button>
             <button className="native-dock-action" aria-label="Desativar som"><Headphones size={17} /></button>
-            <button className={`native-dock-action${settingsOpen ? ' is-active' : ''}`} aria-label="Configurações" onClick={() => { setSettingsOpen(true); setActiveDm(null); setShowAddFriend(false) }}><Settings size={18} /></button>
+            <button className={`native-dock-action${settingsOpen ? ' is-active' : ''}`} aria-label="Configurações" onClick={() => { setSettingsOpen(true); setActiveDm(null); setProfileModalContact(null); setShowAddFriend(false) }}><Settings size={18} /></button>
           </div>
         </div>
       </aside>
@@ -566,6 +722,7 @@ export default function NativeApp() {
         <header className="native-main-header">
           <div className="native-title"><UsersRound size={18} /><strong>Amigos</strong></div>
           <div className="native-header-tabs">
+            {['Disponível', 'Todos'].map((item) => <button key={item} className="" onClick={() => { setFilter(item); setShowAddFriend(false) }}>{item}</button>)}
             <button className="native-add-friend is-active" onClick={() => { setActiveDm(null); setShowAddFriend(true) }}><Plus size={15} />Adicionar amigo</button>
           </div>
           <div className="native-header-actions">
@@ -611,7 +768,7 @@ export default function NativeApp() {
         </>}
       </main>
 
-      {!settingsOpen && activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} /> : <aside className="native-active-panel">
+      {!settingsOpen && activeMenu !== 'Página do Nitro' && (activeDm ? <DirectProfilePanel contact={activeDm} onOpenFullProfile={() => setProfileModalContact(activeDm)} /> : <aside className="native-active-panel">
         <div className="native-active-heading"><strong>Ativo agora</strong></div>
         <div className="native-active-list">
           {activeCards.map((card) => (
@@ -624,6 +781,7 @@ export default function NativeApp() {
         </div>
       </aside>)}
       </div>
+      {profileModalContact && <DirectProfileModal contact={profileModalContact} onClose={() => setProfileModalContact(null)} />}
     </div>
   )
 }

@@ -1,0 +1,108 @@
+.pset-account-info-list,
+.pset-account-security-list {
+  width: min(720px, 100%);
+}
+
+.pset-account-info-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+}
+
+.pset-account-info-row > strong,
+.pset-account-security-row > strong {
+  font-size: 14px;
+}
+
+.pset-account-info-row > span,
+.pset-account-row-value,
+.pset-account-security-row > span {
+  color: #c9c9cf;
+  font-size: 13px;
+}
+
+.pset-account-row-value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pset-account-info-row > button,
+.pset-account-security-row > button {
+  min-width: 100px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #34343b;
+  border-radius: 9px;
+  background: #1b1b20;
+  color: #f2f2f5;
+  font-weight: 800;
+}
+
+.pset-account-info-row > button:hover,
+.pset-account-security-row > button:hover {
+  background: #25252b;
+}
+
+.pset-account-show {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #6d8dff !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pset-account-show:hover {
+  background: transparent !important;
+  text-decoration: underline;
+}
+
+.pset-account-security-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #333339;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.pset-account-security-row > svg {
+  color: #aaaab4;
+}
+
+.pset-account-security-button {
+  cursor: pointer;
+}
+
+.pset-account-security-button:hover {
+  background: #151518;
+}
+
+@media (max-width: 700px) {
+  .pset-account-info-row,
+  .pset-account-security-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pset-account-info-row > span,
+  .pset-account-row-value {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .pset-account-info-row > button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

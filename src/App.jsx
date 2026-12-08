@@ -472,6 +472,7 @@ export default function App() {
   const [homeSectionRequest, setHomeSectionRequest] = useState(null)
   const [memberPreview, setMemberPreview] = useState(null)
   const memberPreviewAnchorRef = useRef(null)
+  const previewScrollTimerRef = useRef(null)
   const [friendIds, setFriendIds] = useState(() => new Set())
   const [blockedIds, setBlockedIds] = useState(() => new Set())
   const [sentRequests, setSentRequests] = useState(() => new Set())
@@ -482,6 +483,17 @@ export default function App() {
   const [roleMenuFor, setRoleMenuFor] = useState(null)
   const [roleSearch, setRoleSearch] = useState('')
   const [pendingProfiles, setPendingProfiles] = useState({})
+  useEffect(() => () => clearTimeout(previewScrollTimerRef.current), [])
+
+  function revealPreviewScrollbar(event) {
+    const node = event.currentTarget
+    node.classList.add('is-scrolling')
+    clearTimeout(previewScrollTimerRef.current)
+    previewScrollTimerRef.current = window.setTimeout(() => {
+      node.classList.remove('is-scrolling')
+      previewScrollTimerRef.current = null
+    }, 700)
+  }
   useEffect(() => {
     if (!profileOpen && !statusMenuOpen && !accountMenuOpen && !serverMenu && !context && !callModerationMenu && !attachmentMenuOpen && !soundboardOpen && !memberPreview && !accountOptionsId) return undefined
     const dismissMenus = (event) => {
@@ -701,7 +713,7 @@ export default function App() {
       clipSeconds: person.music_clip_seconds, startSeconds: person.music_start_seconds, durationSeconds: person.music_duration_seconds,
     } : null
     return <section className={`pc-member-preview ${embedded ? 'pc-member-preview-embedded' : ''} ${memberDecoration ? 'has-store-decoration' : ''}`} style={{ ...style, '--pc-profile-decoration': memberDecoration ? `url("${memberDecoration.assetUrl}")` : 'none', '--pc-profile-decoration-accent': memberDecoration?.accent || '#c8d5ff' }} aria-label={`Perfil de ${displayName(person)}`} onClick={(event) => event.stopPropagation()}>
-      <div className="pc-member-preview-scroll">
+      <div className="pc-member-preview-scroll" onScroll={revealPreviewScrollbar}>
       <div className="pc-member-preview-banner" style={memberDecoration?.type === 'banner' ? { backgroundImage: `url("${memberDecoration.assetUrl}")` } : person.banner_url ? { backgroundImage: `url("${person.banner_url}")` } : undefined}>{onClose && <button type="button" aria-label="Fechar prévia do perfil" onClick={onClose}><X size={17} /></button>}</div>
       {memberDecoration?.type === 'effect' && <img className="pc-member-preview-effect-decoration" src={memberDecoration.assetUrl} alt="" aria-hidden="true" />}
       <div className="pc-member-preview-body"><div className="pc-member-preview-identity-row"><span className="pc-member-preview-avatar-stage"><Avatar profile={person} size={66} />{memberDecoration && (memberDecoration.type === 'avatar' || memberDecoration.type === 'bundle') && <img src={memberDecoration.assetUrl} alt="" aria-hidden="true" />}</span>{recado && <span className="pc-member-preview-recado-bubble pc-recado-bubble">{person.custom_status_emoji && <span className="pc-recado-emoji" aria-hidden="true">{person.custom_status_emoji}</span>}{recado}</span>}</div><h2>{displayName(person)}</h2><p className="pc-member-preview-username"><span>@{person.username || 'usuario'}</span>{person.pronouns && <span className="pc-member-preview-pronouns"><span className="pc-profile-separator">•</span>{person.pronouns}</span>}{person.profile_tag && <span className="pc-member-preview-tag" style={tagStyle(serverTagInfo(person.profile_tag))}><span>{[serverTagInfo(person.profile_tag)?.tag_badge, person.profile_tag].filter(Boolean).join(' ')}</span></span>}</p>
@@ -1442,6 +1454,7 @@ export default function App() {
     : messages, [messages, search])
   const [recentEmojis, setRecentEmojis] = useState(readRecentEmojis)
   const [expressionPicker, setExpressionPicker] = useState(null)
+  const expressionTriggerRef = useRef(null)
   const [messageMenu, setMessageMenu] = useState(null)
   const messageMenuRef = useRef(null)
   const messagePressTimerRef = useRef(null)
@@ -2270,7 +2283,7 @@ export default function App() {
                 <input ref={photoInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => chooseAttachment(event, 'photo')} />
                 <input ref={documentInputRef} type="file" accept=".pdf,.doc,.docx,.txt,.odt,.rtf" hidden onChange={(event) => chooseAttachment(event, 'document')} />
               </div>}
-              <textarea ref={composerInputRef} value={draft} maxLength={4000} spellCheck={readSettings().spellcheck} disabled={!can('send_messages')} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitMessage() } }} placeholder={can('send_messages') ? `Conversar em # ${channel?.name || 'canal'}` : 'Você não tem permissão para enviar mensagens neste canal'} rows={1} /><button type="button" className="pc-expr-trigger" title="Figurinhas" aria-label="Figurinhas" disabled={!can('send_messages')} onClick={(event) => openExpressionPicker(event, 'sticker')}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-face-slightly-smiling-plus preview-icon"><path d="M13.267 2.08a10 10 0 108.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 01-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg></button><button type="submit" title="Enviar" disabled={!can('send_messages') || sendingMessage || (!draft.trim() && !selectedAttachment)}><Send size={18} /></button>
+              <textarea ref={composerInputRef} value={draft} maxLength={4000} spellCheck={readSettings().spellcheck} disabled={!can('send_messages')} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitMessage() } }} placeholder={can('send_messages') ? `Conversar em # ${channel?.name || 'canal'}` : 'Você não tem permissão para enviar mensagens neste canal'} rows={1} /><button ref={expressionTriggerRef} type="button" className="pc-expr-trigger" title="Figurinhas" aria-label="Figurinhas" disabled={!can('send_messages')} onClick={(event) => openExpressionPicker(event, 'sticker')}><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-face-slightly-smiling-plus preview-icon"><path d="M13.267 2.08a10 10 0 108.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 01-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg></button><button type="submit" title="Enviar" disabled={!can('send_messages') || sendingMessage || (!draft.trim() && !selectedAttachment)}><Send size={18} /></button>
             </form>
           </div>}
       </main>
@@ -2281,7 +2294,7 @@ export default function App() {
     {previewMember && renderMemberProfileCard(previewMember, { style: { left: memberPreview.left, top: memberPreview.top }, onClose: () => setMemberPreview(null), onShowProfile: () => { setMemberPreview(null); setHomeOpen(true); setHomeSectionRequest({ id: Date.now(), section: 'profile', personId: previewMember.user_id }) } })}
 
     {profileOpen && <div className={`pc-profile-pop ${profileAppearance.decoration ? 'has-store-decoration' : ''}`} style={{ '--profile-pop-bg': profileAppearance.theme, '--profile-pop-banner': profileAppearance.banner, '--pc-profile-decoration': profileAppearance.decoration ? `url("${profileAppearance.decoration.assetUrl}")` : 'none', '--pc-profile-decoration-accent': profileAppearance.decoration?.accent || '#c8d5ff' }} onClick={(event) => event.stopPropagation()}>
-      <div className="pc-profile-pop-scroll">
+      <div className="pc-profile-pop-scroll" onScroll={revealPreviewScrollbar}>
       <div className="pc-profile-banner" style={profileAppearance.decoration?.type === 'banner' ? { backgroundImage: `url("${profileAppearance.decoration.assetUrl}")` } : profile?.banner_url ? { backgroundImage: `url("${profile.banner_url}")` } : undefined} />
       {profileAppearance.decoration && profileAppearance.decoration.type === 'effect' && <img className="pc-profile-effect-decoration" src={profileAppearance.decoration.assetUrl} alt="" aria-hidden="true" />}
       <div className="pc-profile-body"><div className="pc-profile-avatar-row"><span className="pc-profile-avatar-stage"><Avatar profile={profile} size={72} showPresence={false} freezeGif={false} />{profileAppearance.decoration && (profileAppearance.decoration.type === 'avatar' || profileAppearance.decoration.type === 'bundle') && <img src={profileAppearance.decoration.assetUrl} alt="" aria-hidden="true" />}</span>{recadoEnabled ? <button type="button" className={`pc-profile-recado pc-recado-bubble ${currentRecado || profileAppearance.thought ? 'has-recado' : ''}`} onClick={() => setRecadoOpen(true)}>{currentRecado ? profile?.custom_status_emoji && <span className="pc-recado-emoji" aria-hidden="true">{profile.custom_status_emoji}</span> : profileAppearance.thought ? null : <span className="pc-recado-plus"><Plus size={12} /></span>}<span className="pc-recado-text">{currentRecado || profileAppearance.thought || 'Adicionar recado'}</span></button> : profileAppearance.thought && <div className="pc-profile-recado pc-recado-bubble has-recado"><span className="pc-recado-text">{profileAppearance.thought}</span></div>}</div><div className="pc-profile-name-row"><h2 style={{ fontWeight: profileAppearance.style === 'normal' ? 500 : 800, fontStyle: profileAppearance.style === 'italic' ? 'italic' : 'normal', letterSpacing: profileAppearance.style === 'spaced' ? '2px' : undefined }}>{displayName(profile)}</h2></div><p className="pc-profile-username"><span>{profile?.username || ''}</span>{profileAppearance.pronouns && <span className="pc-profile-pronouns"><span className="pc-profile-separator">•</span>{profileAppearance.pronouns}</span>}{profileAppearance.region && <button type="button" className="pc-profile-tag" style={tagStyle(serverTagInfo(profileAppearance.region))} aria-label={`Editar tag ${profileAppearance.region}`} onClick={() => { setProfileOpen(false); setStatusMenuOpen(false); setProfileEditorOpen(true) }}><span>{[serverTagInfo(profileAppearance.region)?.tag_badge, profileAppearance.region].filter(Boolean).join(' ')}</span></button>}</p>
@@ -2342,7 +2355,7 @@ export default function App() {
       </fieldset>}<hr />
       {can('manage_channels') && <><button onClick={() => channelAction('edit', context.channel)}>Editar canal</button><button onClick={() => channelAction('duplicate', context.channel)}>Duplicar canal</button><button onClick={() => { setContext(null); setDialog({ kind: 'channel', type: isCinemaChannel(context.channel) ? 'cinema' : context.channel.type, value: isCinemaChannel(context.channel) ? 'Modo Cinema' : '' }) }}>Criar canal de {isCinemaChannel(context.channel) ? 'cinema' : context.channel.type === 'voice' ? 'voz' : 'texto'}</button><button className="danger" onClick={() => channelAction('delete', context.channel)}>Excluir canal</button></>}
     </div>}
-    {expressionPicker && <DeferredScreen><ExpressionPicker servers={servers} initialTab={expressionPicker.tab} position={expressionPicker} onPick={pickExpression} onClose={() => setExpressionPicker(null)} /></DeferredScreen>}
+    {expressionPicker && <DeferredScreen><ExpressionPicker servers={servers} initialTab={expressionPicker.tab} position={expressionPicker} anchorRef={expressionTriggerRef} onPick={pickExpression} onClose={() => setExpressionPicker(null)} /></DeferredScreen>}
     {MessageMenu()}
     {serverSettingsOpen && <DeferredScreen><ServerSettings server={server} canManage={canManage} perms={myPerms} roleEditor={roleEditor} members={activeMembers} userId={user?.id} onClose={() => setServerSettingsOpen(false)} onNotice={notify} onServersChanged={loadServers} onRolesChanged={loadServers} onCreateInvite={createInvite} /></DeferredScreen>}
     <div className={`pc-profile-editor-backdrop ${profileEditorOpen && profileEditorReady ? '' : 'is-hidden'}`} aria-hidden={!profileEditorOpen}><iframe ref={profileEditorRef} className="pc-profile-editor-frame" title="Editar perfil" src="/perfil-interativo.html?v=20261130k" onLoad={(event) => {

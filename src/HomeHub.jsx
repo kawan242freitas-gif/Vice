@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import {
   Bell, Bookmark, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Compass, Copy, FileText, Film, Heart, Home, Image as ImageIcon,
-  ListChecks, MessageCircle, MoreHorizontal, Paperclip, Phone, Search, Send, Share2, Smile,
+  Grid2X2, ListChecks, MessageCircle, Mic, MoreHorizontal, Paperclip, Phone, Search, Send, Share2, Smile,
   Plus, Users, Video, X, Pause, Play, Volume2, VolumeX, Maximize2,
 } from 'lucide-react'
 import { hasSupabase, supabase } from './supabase'
@@ -172,8 +172,20 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
   const [selectedPostId, setSelectedPostId] = useState(null)
   const [directDraft, setDirectDraft] = useState('')
   const [directAttachment, setDirectAttachment] = useState(null)
+  const [directActionMenuOpen, setDirectActionMenuOpen] = useState(false)
   const directFileInput = useRef(null)
+  const expressionTriggerRef = useRef(null)
   useEffect(() => { setDirectAttachment(null) }, [selectedPerson?.id])
+  useEffect(() => {
+    if (!directActionMenuOpen) return undefined
+    const closeOnOutsidePointer = (event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.pc-hub-direct-action-menu, .pc-hub-direct-plus')) setDirectActionMenuOpen(false)
+    }
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setDirectActionMenuOpen(false) }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('pointerdown', closeOnOutsidePointer); document.removeEventListener('keydown', closeOnEscape) }
+  }, [directActionMenuOpen])
   const [expressionPicker, setExpressionPicker] = useState(null)
   useEffect(() => {
     if (!expressionPicker) return undefined
@@ -539,6 +551,7 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
   function openDirectExpressionPicker(event) {
     event.preventDefault()
     event.stopPropagation()
+    setDirectActionMenuOpen(false)
     const rect = event.currentTarget?.getBoundingClientRect?.()
     setExpressionPicker(rect ? { tab: 'emoji', left: Math.max(12, Math.min(rect.left - 180, window.innerWidth - 572)), bottom: window.innerHeight - rect.top + 10 } : { tab: 'emoji', left: 12, bottom: 60 })
   }
@@ -818,6 +831,10 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
     if (!allowed.has(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) return onNotice('Escolha uma imagem ou documento válido de até 10 MB.')
     setDirectAttachment(file)
   }
+  function showDirectActionNotice(message) {
+    setDirectActionMenuOpen(false)
+    onNotice?.(message)
+  }
 
   function PublicProfileView() {
     const person = selectedProfile
@@ -1019,7 +1036,7 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
           })}
           <span ref={directEnd} />
         </div>
-        <form className="pc-hub-direct-composer" onSubmit={sendDirect}><input ref={directFileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.doc,.docx" hidden onChange={(event) => { selectDirectAttachment(event.target.files?.[0]); event.target.value = '' }} /><button type="button" className="pc-hub-direct-attachment-trigger" onClick={() => directFileInput.current?.click()} aria-label="Adicionar anexo" title="Adicionar anexo"><Paperclip /></button>{directAttachment && <button type="button" className="pc-hub-direct-selected-file" onClick={() => setDirectAttachment(null)} title="Remover anexo">{directAttachment.name} ×</button>}<input value={directDraft} onChange={(event) => setDirectDraft(event.target.value)} placeholder={`Conversar com ${nameOf(selectedPerson)}`} autoFocus /><button type="button" className="pc-hub-direct-expression-trigger" onClick={openDirectExpressionPicker} aria-label="Adicionar emoji" title="Adicionar emoji"><Smile /></button></form>
+        <form className="pc-hub-direct-composer" onSubmit={sendDirect}><input ref={directFileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.doc,.docx" hidden onChange={(event) => { selectDirectAttachment(event.target.files?.[0]); event.target.value = '' }} />{directActionMenuOpen && <div className="pc-hub-direct-action-menu" role="menu" aria-label="Ações da mensagem"><button type="button" role="menuitem" onClick={() => { setDirectActionMenuOpen(false); directFileInput.current?.click() }}><Paperclip size={18} /><span>Enviar um arquivo</span></button><button type="button" role="menuitem" onClick={() => showDirectActionNotice('Compartilhamento de clipes estará disponível em breve.')}><Film size={18} /><span>Compartilhe um clipe</span></button><button type="button" role="menuitem" onClick={() => showDirectActionNotice('Enquetes em mensagens diretas estarão disponíveis em breve.')}><ListChecks size={18} /><span>Criar enquete</span></button><button type="button" role="menuitem" onClick={() => showDirectActionNotice('Aplicativos para mensagens diretas estarão disponíveis em breve.')}><Grid2X2 size={18} /><span>Use apps</span></button><button type="button" role="menuitem" onClick={() => showDirectActionNotice('Agendamento de mensagens estará disponível em breve.')}><CalendarDays size={18} /><span>Agendar mensagem</span><ChevronRight size={15} /></button><button type="button" role="menuitem" onClick={() => showDirectActionNotice('Gravação de mensagem de voz estará disponível em breve.')}><Mic size={18} /><span>Gravar mensagem de voz</span></button></div>}<button type="button" className="pc-hub-direct-plus" onClick={() => { setExpressionPicker(null); setDirectActionMenuOpen((open) => !open) }} aria-label="Mais opções de mensagem" title="Mais opções de mensagem" aria-expanded={directActionMenuOpen}><Plus /></button>{directAttachment && <button type="button" className="pc-hub-direct-selected-file" onClick={() => setDirectAttachment(null)} title="Remover anexo">{directAttachment.name} ×</button>}<input value={directDraft} onChange={(event) => setDirectDraft(event.target.value)} placeholder={`Conversar com ${nameOf(selectedPerson)}`} autoFocus /><button ref={expressionTriggerRef} type="button" className="pc-hub-direct-expression-trigger" onClick={openDirectExpressionPicker} aria-label="Adicionar emoji" title="Adicionar emoji"><Smile /></button></form>
       </main>{renderMemberProfileCard?.(selectedMember, { embedded: true, onClose: () => setSelectedPerson(null), onConversation: () => document.querySelector('.pc-hub-direct-composer input')?.focus(), onShowProfile: () => { setSelectedPerson(null); setSelectedProfile(selectedMember?.profiles || selectedPerson) } })}</div> : section === 'friends' ? FriendsView() : section === 'discover' ? ExploreView() : section === 'saved' ? SavedView() : <main className="pc-hub-feed">
         <section className="pc-hub-stories" aria-label="Histórias"><button onClick={() => myStory ? openStory(profile) : createStory()}><span className={`pc-hub-story-ring own ${myStory ? 'has-story' : 'empty'}`}><Avatar person={profile} size={44} />{!myStory && <i>+</i>}</span><small>Sua história</small></button>{storyPeople.filter((person) => storyId(person) !== myStoryId).slice(0, 7).map((person) => <button key={storyId(person)} onClick={() => openStory(person)} aria-label={`Ver história de ${nameOf(person)}`}><span className="pc-hub-story-ring"><Avatar person={person} size={44} /></span><small>{nameOf(person).split(' ')[0]}</small></button>)}</section>
 
@@ -1048,7 +1065,7 @@ export default function HomeHub({ profile, profileDecoration = null, members, se
       </form>}
       {myStory && <button type="button" className="pc-story-compose-remove" onClick={() => void removeMyStory()}>Remover história atual</button>}
     </div></div>}
-    {expressionPicker && <ExpressionPicker servers={servers} initialTab={expressionPicker.tab} position={expressionPicker} onPick={pickDirectExpression} onClose={() => setExpressionPicker(null)} />}
+    {expressionPicker && <ExpressionPicker servers={servers} initialTab={expressionPicker.tab} position={expressionPicker} anchorRef={expressionTriggerRef} onPick={pickDirectExpression} onClose={() => setExpressionPicker(null)} />}
     {storyPerson && <StoryViewer person={storyPerson} viewerId={profile?.id} people={storyPeople} interaction={currentStory} comment={storyComment} onCommentChange={setStoryComment} onComment={replyStory} onLike={toggleStoryLike} onVote={voteStory} onMove={moveStory} onFinish={finishStory} onDelete={removeMyStory} onClose={() => setStoryPerson(null)} />}
   </section>
 }

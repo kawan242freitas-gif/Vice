@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Accessibility, Bell, Brush, Check, CircleUserRound, Code2, CreditCard, Gamepad2, Gift, Globe2, Keyboard, Laptop, LogOut, MessageCircle, Mic, Pencil, ReceiptText, RefreshCw, Search,
+  Accessibility, Bell, Brush, Check, ChevronRight, CircleUserRound, Code2, CreditCard, Gamepad2, Gift, Globe2, Keyboard, Laptop, LogOut, MessageCircle, Mic, Pencil, ReceiptText, RefreshCw, Search,
   Music2, ShieldCheck, Smartphone, Sparkles, Trash2, Volume2, X,
 } from 'lucide-react'
 import { hasSupabase, supabase } from './supabase'
+import './account-info.css'
 import { VoiceSettings } from './ExtraSettings.jsx'
 import SearchBar from './SearchBar.jsx'
 import { currentDeviceId, currentDeviceSummary, listUserDevices, registerCurrentDevice } from './deviceSessions'
@@ -117,6 +118,48 @@ function AccountAvatar({ profile, size = 42 }) {
     {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile?.display_name || profile?.username || 'P').slice(0, 1).toUpperCase()}
   </span>
 }
+function AccountSettings({ page, profile, editingName, displayName, setDisplayName, savingName, saveName, setEditingName, onLogout, onAction }) {
+  if (page === 'security') return <>
+    <h2>Senha e segurança</h2>
+    <div className="pset-account-settings-list">
+      <div className="pset-account-setting-row"><div><strong>Senha</strong><small>Proteja sua conta com uma senha forte e exclusiva.</small></div><button type="button" onClick={() => onAction('A edição da senha estará disponível em breve.')}>Editar</button></div>
+      <button type="button" className="pset-account-setting-row pset-account-setting-button" onClick={() => onAction('A autenticação multifatorial já está ativada.')}><div><strong>Autenticação Multifatorial</strong><small>Adicione uma camada extra de proteção à sua conta.</small></div><span>Ativada</span><ChevronRight size={20} /></button>
+      <button type="button" className="pset-account-setting-row pset-account-setting-button" onClick={() => onAction('A lista de dispositivos conectados está disponível em Dispositivos.')}><div><strong>Dispositivos conectados</strong><small>Revise onde sua conta está conectada.</small></div><span>Este dispositivo</span><ChevronRight size={20} /></button>
+    </div>
+  </>
+  if (page === 'status') return <>
+    <h2>Status da conta</h2>
+    <div className="pset-account-status-list">
+      <div className="pset-account-status-row"><span className="pset-account-status-icon"><CircleUserRound size={20} /></span><div><strong>Grupo etário</strong><small>Seu grupo etário controla o acesso a conteúdos e configurações com restrição de idade.</small></div><b>Não informado</b></div>
+      <button type="button" className="pset-account-status-row pset-account-status-button" onClick={() => onAction('Sua conta está em situação normal.')}><span className="pset-account-status-icon is-ok"><Check size={20} /></span><div><strong>Status da conta</strong><small>Agradecemos por respeitar os termos de serviço e as diretrizes da comunidade.</small></div><b>Tudo certo!</b><ChevronRight size={20} /></button>
+    </div>
+    <hr className="pset-divider" />
+    <h2>Central da Família</h2>
+    <button type="button" className="pset-account-related" onClick={() => onAction('A Central da Família estará disponível em breve.')}><span className="pset-account-related-icon"><CircleUserRound size={20} /></span><span><strong>Configurar Central da Família</strong><small>Gerencie atividades e configurações de segurança para sua família.</small></span><ChevronRight size={22} /></button>
+    <div className="pset-account-danger"><div><strong>Desative sua conta</strong><small>Desative temporariamente sua conta.</small></div><button type="button" onClick={() => onAction('A desativação da conta estará disponível em breve.')}>Desativar conta</button><div><strong>Encerrar sua conta</strong><small>Encerre sua conta permanentemente.</small></div><button type="button" className="danger" onClick={() => onAction()}>Excluir conta</button></div>
+  </>
+  if (page === 'family') return <>
+    <h2>Central da Família</h2>
+    <p className="pset-lead">Acompanhe atividades e gerencie configurações de segurança para sua família.</p>
+    <button type="button" className="pset-account-related pset-account-related-large" onClick={() => onAction('A Central da Família estará disponível em breve.')}><span className="pset-account-related-icon"><CircleUserRound size={20} /></span><span><strong>Configurar Central da Família</strong><small>Fique por dentro da experiência do seu adolescente no POLCORD.</small></span><ChevronRight size={22} /></button>
+  </>
+  const maskedEmail = profile?.email ? profile.email.replace(/^(.{2}).*(@.*)$/, '$1********$2') : 'Não informado'
+  return <>
+    <h2>Informações da conta</h2>
+    <div className="pset-account-info-list">
+      <div className="pset-account-info-row"><strong>Nome de usuário</strong><span>{profile?.username || 'usuário'}</span><button type="button" onClick={() => setEditingName(true)}>Editar</button></div>
+      <div className="pset-account-info-row"><strong>E-mail</strong><div className="pset-account-row-value"><span>{maskedEmail}</span>{profile?.email && <button type="button" className="pset-account-show" onClick={() => onAction('O e-mail completo será exibido em breve.')}>Mostrar</button>}</div><button type="button" onClick={() => onAction('A edição do e-mail estará disponível em breve.')}>Editar</button></div>
+      <div className="pset-account-info-row"><strong>Telefone</strong><div className="pset-account-row-value"><span>Não informado</span><button type="button" className="pset-account-show" onClick={() => onAction('O telefone completo será exibido em breve.')}>Mostrar</button></div><button type="button" onClick={() => onAction('A edição do telefone estará disponível em breve.')}>Editar</button></div>
+    </div>
+    <hr className="pset-divider" />
+    <h2>Senha e segurança</h2>
+    <div className="pset-account-security-list">
+      <div className="pset-account-security-row"><strong>Senha</strong><button type="button" onClick={() => onAction('A edição da senha estará disponível em breve.')}>Editar</button></div>
+      <button type="button" className="pset-account-security-row pset-account-security-button" onClick={() => onAction('A autenticação multifatorial já está ativada.')}><strong>Autenticação Multifatorial</strong><span>Ativada</span><ChevronRight size={20} /></button>
+      <button type="button" className="pset-account-security-row pset-account-security-button" onClick={() => onAction('A lista de dispositivos conectados está disponível em Dispositivos.')}><strong>Dispositivos conectados</strong><span>14 dispositivos</span><ChevronRight size={20} /></button>
+    </div>
+  </>
+}
 const nitroComparison = [['Insígnia de perfil Nitro', '✓', '✓'], ['Perfis personalizados por servidores', '×', '✓'], ['Sons de entrada personalizados', '×', '✓'], ['Estilos de nome exibido', '×', '✓'], ['Emojis animados e personalizados em qualquer lugar', '✓', '✓'], ['Figurinhas personalizadas em qualquer lugar', '✓', '✓'], ['Ícones personalizados do aplicativo', '✓', '✓'], ['Envio de arquivo maiores', '50 MB', '1 GB'], ['Transmissões em HD', '×', '✓'], ['2 impulsos + 30% de desconto em impulsos adicionais', '×', '✓'], ['3 passes de amigo Nitro', '×', '✓']]
 const boostComparison = [['Espaços de emoji', '100', '150', '250'], ['Espaços de figurinhas', '15', '30', '60'], ['Espaços de efeitos sonoros', '24', '36', '48'], ['Qualidade da transmissão', '720p e 60fps', '1440p e 60fps', '1440p e 60fps'], ['Qualidade de áudio', '128kbps', '256kbps', '384kbps'], ['Limite de tamanho dos envios', '10MB', '50MB', '100MB'], ['Assentos no palco de vídeo', '50', '150', '300'], ['Ícone animado do servidor', '✓', '✓', '✓'], ['Plano de fundo do convite do servidor', '✓', '✓', '✓'], ['Faixa do servidor', '×', 'Estática', 'Com animação'], ['Ícones de cargos personalizados', '×', '✓', '✓'], ['Link de convite personalizado', '×', '×', '✓']]
 function NitroSettings({ onNotice }) {
@@ -223,6 +266,7 @@ function SystemSettings({ page, settings, change, onNotice }) {
 
 export default function SettingsPanel({ profile, backupAccountId, backupAuthUser, appearance, onClose, onEditProfile, onNameChange, onLogout, onDeleteAccount, ownedServers = [], onNotice }) {
   const [section, setSection] = useState('account')
+  const [accountPage, setAccountPage] = useState('info')
   const [privacyPage, setPrivacyPage] = useState('data')
   const [messagePage, setMessagePage] = useState('content')
   const [notificationPage, setNotificationPage] = useState('overview')
@@ -313,7 +357,7 @@ export default function SettingsPanel({ profile, backupAccountId, backupAuthUser
   const change = (key, value) => setSettings((current) => ({ ...current, [key]: value }))
   const userNav = [
     ['account', 'Minha conta', CircleUserRound], ['devices', 'Dispositivos', DevicesIcon],
-    ...(betaBackup ? [['backup', 'Backup', ShieldCheck]] : []), ['privacy', 'Dados e privacidade', ShieldCheck], ['message-permissions', 'Permissões de mensagens', MessageCircle],
+    ['privacy', 'Dados e privacidade', ShieldCheck], ['message-permissions', 'Permissões de mensagens', MessageCircle],
   ]
   const appNav = [
     ['appearance', 'Aparência', Brush], ['accessibility', 'Acessibilidade', Accessibility], ['system', 'Sistema', Keyboard], ['language', 'Idioma e Horário', Globe2], ['spotify', 'Spotify', Music2],
@@ -327,6 +371,7 @@ export default function SettingsPanel({ profile, backupAccountId, backupAuthUser
   const filtered = new Set(nav.filter(([, label]) => label.toLowerCase().includes(query.toLowerCase())).map(([id]) => id))
   function navButton(id, label, Icon) {
     if (!filtered.has(id)) return null
+    if (id === 'account') return <div key={id} className="pset-nav-group"><button type="button" className={section === id ? 'active' : ''} onClick={() => { setSection(id); setAccountPage('info') }}><Icon size={16} />{label}</button>{section === id && <div className="pset-subnav"><button type="button" className={accountPage === 'info' ? 'active' : ''} onClick={() => setAccountPage('info')}>Informações da conta</button><button type="button" className={accountPage === 'security' ? 'active' : ''} onClick={() => setAccountPage('security')}>Senha e segurança</button><button type="button" className={accountPage === 'status' ? 'active' : ''} onClick={() => setAccountPage('status')}>Status da conta</button><button type="button" className={accountPage === 'family' ? 'active' : ''} onClick={() => setAccountPage('family')}>Central da Família</button></div>}</div>
     if (id === 'privacy') return <div key={id} className="pset-nav-group"><button type="button" className={section === id ? 'active' : ''} onClick={() => { setSection(id); setPrivacyPage('data') }}><Icon size={16} />{label}</button>{section === 'privacy' && <div className="pset-subnav"><button type="button" className={privacyPage === 'data' ? 'active' : ''} onClick={() => setPrivacyPage('data')}>Como o Vision X usa meus dados</button><button type="button" className={privacyPage === 'profile' ? 'active' : ''} onClick={() => setPrivacyPage('profile')}>Privacidade do perfil</button><button type="button" className={privacyPage === 'voice' ? 'active' : ''} onClick={() => setPrivacyPage('voice')}>Criptografia de voz de ponta a ponta</button></div>}</div>
     if (id === 'message-permissions') return <div key={id} className="pset-nav-group"><button type="button" className={section === id ? 'active' : ''} onClick={() => { setSection(id); setMessagePage('content') }}><Icon size={16} />{label}</button>{section === id && <div className="pset-subnav"><button type="button" className={messagePage === 'content' ? 'active' : ''} onClick={() => setMessagePage('content')}>Filtros de conteúdo</button><button type="button" className={messagePage === 'spam' ? 'active' : ''} onClick={() => setMessagePage('spam')}>Filtros de spam</button><button type="button" className={messagePage === 'dm' ? 'active' : ''} onClick={() => setMessagePage('dm')}>Mensagens diretas</button><button type="button" className={messagePage === 'friends' ? 'active' : ''} onClick={() => setMessagePage('friends')}>Pedidos de amizade</button><button type="button" className={messagePage === 'games' ? 'active' : ''} onClick={() => setMessagePage('games')}>Jogos conectados</button></div>}</div>
     if (id === 'notifications') return <div key={id} className="pset-nav-group"><button type="button" className={section === id ? 'active' : ''} onClick={() => { setSection(id); setNotificationPage('overview') }}><Icon size={16} />{label}</button>{section === id && <div className="pset-subnav"><button type="button" className={notificationPage === 'overview' ? 'active' : ''} onClick={() => setNotificationPage('overview')}>Visão geral</button><button type="button" className={notificationPage === 'sounds' ? 'active' : ''} onClick={() => setNotificationPage('sounds')}>Sons</button><button type="button" className={notificationPage === 'badges' ? 'active' : ''} onClick={() => setNotificationPage('badges')}>Insígnias</button><button type="button" className={notificationPage === 'email' ? 'active' : ''} onClick={() => setNotificationPage('email')}>E-mail</button><button type="button" className={notificationPage === 'advanced' ? 'active' : ''} onClick={() => setNotificationPage('advanced')}>Avançado</button></div>}</div>
@@ -428,13 +473,8 @@ export default function SettingsPanel({ profile, backupAccountId, backupAuthUser
           <small>Vision X</small>{visionNav.map(([id, label, Icon]) => navButton(id, label, Icon))}
           <small>DESENVOLVEDOR</small>{developerNav.map(([id, label, Icon]) => navButton(id, label, Icon))}
         </div>
-      </aside><main className="pset-content" key={section}>
-        {section === 'account' && <><h2>Minha conta</h2><h3>Informações da conta</h3><div className="pset-account-rows"><div><b>Nome exibido</b><span>{name}</span><button type="button" onClick={() => setEditingName(true)}>Editar</button></div><div><b>Nome de usuário</b><span>@{profile?.username || 'usuário'}</span></div><div><b>Tag</b><span>{appearance?.region || 'Nenhuma'}</span></div></div>{editingName && <form className="pset-name-form" onSubmit={saveName}><label>Nome exibido<input autoFocus maxLength={40} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label><div><button type="button" onClick={() => setEditingName(false)}>Cancelar</button><button type="submit" disabled={savingName || !displayName.trim()}>{savingName ? 'Salvando...' : 'Salvar'}</button></div></form>}
-          <div className="pset-account-actions">
-            <button type="button" className="pset-signout" onClick={onLogout}><LogOut size={17} /> Sair da conta</button>
-            <button type="button" className="pset-delete-account" onClick={() => { setDeletePassword(''); setDeleteError(''); setDeleteConfirm(true) }}><Trash2 size={17} /> Excluir conta</button>
-          </div>
-        </>}
+      </aside><main className="pset-content" key={`${section}-${section === 'account' ? accountPage : ''}`}>
+        {section === 'account' && <AccountSettings page={accountPage} profile={profile} editingName={editingName} displayName={displayName} setDisplayName={setDisplayName} savingName={savingName} saveName={saveName} setEditingName={setEditingName} onLogout={onLogout} onAction={(message) => { if (message) { onNotice?.(message); return } setDeletePassword(''); setDeleteError(''); setDeleteConfirm(true) }} />}
         {section === 'backup' && <><h2>Histórico de mensagens</h2><p className="pset-lead">O backup legado em nuvem foi desativado. As mensagens novas ficam cifradas no relay e o histórico legível permanece somente neste aparelho.</p></>}
         {section === 'spotify' && <><h2>Spotify</h2><p className="pset-lead">Sincronize a música que você está ouvindo com o seu perfil.</p><div className="pset-spotify-card"><span><strong>Conexão do Spotify</strong><small>Mostre sua música atual no perfil e mantenha o cartão atualizado.</small></span>{spotifyConnected ? <button type="button" onClick={disconnectSpotify}><Music2 size={16} /> Desconectar</button> : <button type="button" className="pset-primary" onClick={() => void connectSpotify()}><Music2 size={16} /> Conectar Spotify</button>}</div></>}
         {section === 'privacy' && <PrivacySettings settings={settings} change={change} page={privacyPage} setPage={setPrivacyPage} />}

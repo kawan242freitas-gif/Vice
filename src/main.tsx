@@ -30,7 +30,7 @@ if (window.polcordDesktop?.isDesktop) document.documentElement.dataset.desktop =
 
 const nativeMode = import.meta.env.VITE_NATIVE_UI === 'true'
 const rootView = nativeMode
-  ? <NativeApp />
+  ? <AppErrorBoundary><NativeApp /></AppErrorBoundary>
   : window.location.pathname === '/spotify/callback'
     ? <SpotifyCallback />
     : <AppErrorBoundary><App /></AppErrorBoundary>

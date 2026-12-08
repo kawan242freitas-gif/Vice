@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export const settingsKey = 'polcord.settings.v1'
 const defaults = {
   dmAudience: 'anyone', friendRequests: true, wallpaper: 'none', wallpaperUrl: '',
@@ -53,8 +55,20 @@ const defaults = {
   notificationTtsScope: 'never',
 }
 
+const storedSettingsSchema = z.object({
+  theme: z.string().max(40).optional(),
+  textSize: z.number().int().min(50).max(200).optional(),
+  density: z.string().max(40).optional(),
+  chatFrames: z.string().max(40).optional(),
+  motion: z.string().max(40).optional(),
+  wallpaperUrl: z.string().max(4000).optional(),
+}).catchall(z.unknown())
+
 export function readSettings() {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') } }
+  try {
+    const parsed = storedSettingsSchema.safeParse(JSON.parse(localStorage.getItem(settingsKey) || '{}'))
+    return { ...defaults, ...(parsed.success ? parsed.data : {}) }
+  }
   catch { return { ...defaults } }
 }
 
