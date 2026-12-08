@@ -63,6 +63,8 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-direct-message .native-status { right: 1px; bottom: 1px; }
 
 .native-user-dock { position: absolute; z-index: 5; right: 9px; bottom: 9px; left: -59px; display: flex; align-items: center; gap: 9px; min-height: 66px; padding: 9px; overflow: hidden; border: 1px solid #2d3036; border-radius: 16px; background: #111214; box-shadow: 0 6px 18px #0007; }
+.native-user-profile-trigger { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; padding: 0; background: transparent; color: inherit; text-align: left; }
+.native-user-profile-trigger:hover .native-user-copy strong { color: #fff; }
 .native-user-copy, .native-user-actions { position: relative; z-index: 1; }
 .native-user-copy { display: grid; min-width: 67px; gap: 2px; }
 .native-user-copy strong { font-size: 11px; letter-spacing: .02em; }
@@ -71,6 +73,21 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-dock-action { display: grid; width: 25px; height: 30px; place-items: center; border-radius: 5px; background: transparent; color: #f1f1f3; }
 .native-dock-action:hover { background: #ffffff1c; }
 .native-dock-action.is-muted { color: #ff586d; }
+.native-user-profile-menu { position: absolute; z-index: 20; right: 9px; bottom: 84px; left: -44px; display: grid; gap: 8px; padding: 10px; border: 1px solid #30333b; border-radius: 14px; background: #111214; box-shadow: 0 18px 40px #000b; color: #eef0f5; }
+.native-user-profile-menu-head { display: flex; align-items: center; gap: 10px; padding: 4px 5px 8px; }
+.native-user-profile-menu-head strong, .native-user-profile-menu-head span { display: block; }
+.native-user-profile-menu-head strong { color: #f4f5f8; font-size: 14px; }
+.native-user-profile-menu-head span { margin-top: 2px; color: #9da1ad; font-size: 11px; }
+.native-user-profile-collection { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 0 11px; border-radius: 8px; background: #292c34; color: #eef0f5; font-size: 12px; font-weight: 700; text-align: left; }
+.native-user-profile-collection:hover { background: #343843; }
+.native-user-profile-collection span { flex: 1; }
+.native-user-profile-menu-list { overflow: hidden; border-radius: 8px; background: #181a20; }
+.native-user-profile-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 11px; border-bottom: 1px solid #2b2e36; background: transparent; color: #d4d7df; font-size: 12px; text-align: left; }
+.native-user-profile-menu-list button:last-child { border-bottom: 0; }
+.native-user-profile-menu-list button:hover { background: #262932; color: #fff; }
+.native-user-profile-menu-list button span { flex: 1; }
+.native-user-profile-menu-list button svg { color: #a8adba; }
+.native-user-profile-menu-list button b { display: grid; width: 15px; height: 15px; place-items: center; border-radius: 50%; background: #f4c542; color: #17181c; font-size: 10px; }
 
 .native-main { min-width: 0; background: #08090b; }
 .native-main-header { display: flex; align-items: center; gap: 32px; height: 64px; padding: 0 20px; border-bottom: 1px solid #25272d; }
@@ -193,7 +210,10 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-dm-profile-copy p { margin: 0; color: #a3a6b1; font-size: 12px; }
 .native-dm-profile-badges { display: flex; gap: 5px; margin-top: 13px; }
 .native-dm-profile-badges span { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 6px; background: #292b37; font-size: 13px; }
-.native-dm-profile-mutual { display: flex; align-items: center; gap: 4px; margin-top: 14px !important; line-height: 1.4; }
+.native-dm-profile-mutual { display: flex; width: 100%; align-items: center; gap: 4px; margin-top: 14px !important; color: #a3a6b1; font-size: 12px; line-height: 1.4; }
+.native-dm-profile-mutual-action { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; }
+.native-dm-profile-mutual-action:hover { color: #eef0f5; }
+.native-dm-profile-mutual-separator { flex: 0 0 auto; }
 .native-mutual-copy { font-weight: 700; }
 .native-mutual-avatars { display: flex; align-items: center; flex: 0 0 auto; }
 .native-mutual-avatars .native-avatar { width: 21px; height: 21px; border: 2px solid #111216; font-size: 7px; margin-left: -6px; }
@@ -210,12 +230,13 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-profile-modal-close { position: absolute; z-index: 3; top: 9px; right: 9px; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #30343e; border-radius: 9px; background: #17191f; color: #c7cad3; }
 .native-profile-modal-close:hover { background: #292d37; color: #fff; }
 .native-profile-modal-grid { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 30px; height: 100%; padding: 46px 48px 0; background: #050507; }
-.native-profile-identity { position: relative; min-width: 0; overflow: auto; border: 1px solid #292c34; border-radius: 18px 18px 0 0; background: #0d0e12; scrollbar-color: #3a3e49 transparent; }
-.native-profile-cover { height: 188px; background: radial-gradient(circle at 54% 78%, #3d4661 0, transparent 24%), linear-gradient(135deg, #252943, #0a0b0f 74%); }
-.native-profile-avatar { position: absolute; top: 80px; left: 28px; }
+.native-profile-identity { position: relative; min-width: 0; overflow: hidden; border: 1px solid #292c34; border-radius: 18px 18px 0 0; background: #0d0e12; }
+.native-profile-cover { position: absolute; z-index: 2; top: 0; right: 0; left: 0; height: 188px; background: radial-gradient(circle at 54% 78%, #3d4661 0, transparent 24%), linear-gradient(135deg, #252943, #0a0b0f 74%); pointer-events: none; }
+.native-profile-avatar { position: absolute; z-index: 3; top: 124px; left: 28px; }
 .native-profile-avatar .native-avatar { width: 128px; height: 128px; border: 7px solid #0d0e12; font-size: 30px; }
 .native-profile-avatar .native-status { right: 4px; bottom: 4px; width: 17px; height: 17px; border-width: 4px; }
-.native-profile-identity-copy { padding: 30px 30px 28px; }
+.native-profile-identity-copy { position: absolute; z-index: 1; inset: 188px 0 0; overflow: auto; padding: 70px 30px 28px; scrollbar-width: none; }
+.native-profile-identity-copy::-webkit-scrollbar { width: 0; height: 0; }
 .native-profile-identity-copy h2 { margin: 0 0 5px; color: #f1f2f6; font-size: 22px; }
 .native-profile-identity-copy > p { margin: 0; color: #a4a8b4; font-size: 12px; }
 .native-profile-badges { display: flex; gap: 6px; margin-top: 15px; }
@@ -256,6 +277,9 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-profile-activity-card span, .native-profile-mutual-row span, .native-profile-server-row span { overflow: hidden; color: #969aa6; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .native-profile-activity-card > svg { color: #8d919d; }
 .native-profile-mutual-row, .native-profile-server-row { display: flex; align-items: center; gap: 12px; min-height: 53px; padding: 7px 9px; border-radius: 10px; }
+.native-profile-mutual-row { padding-left: 0; overflow: visible; }
+.native-profile-mutual-row > .native-avatar { overflow: visible; }
+.native-profile-mutual-row > .native-avatar .native-status { z-index: 3; }
 .native-profile-mutual-row .native-status { right: 1px; bottom: 1px; }
 .native-profile-mutual-row:hover, .native-profile-server-row:hover { background: #17191f; }
 .native-profile-server-icon { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #5865f2, #303b86); color: #fff; font-size: 12px; font-weight: 800; }
@@ -275,13 +299,14 @@ button { color: inherit; border: 0; cursor: pointer; }
 .native-active-card { position: relative; min-height: 97px; padding: 15px; overflow: visible; border: 1px solid #2d3036; border-radius: 16px; background: #111214; }
 .native-active-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; overflow: visible; }
 .native-active-top > .native-avatar { z-index: 1; overflow: visible; }
-.native-active-top > .native-avatar .native-status { z-index: 3; right: -2px; bottom: -2px; width: 12px; height: 12px; border-width: 2px; }
+.native-active-top > .native-avatar .native-status { z-index: 3; right: 1px; bottom: 1px; width: 12px; height: 12px; border-width: 2px; }
 .native-active-top > div { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .native-active-top strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .native-active-top span { overflow: hidden; color: #858995; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .native-active-top > svg { color: #8e939e; }
 .native-card-avatars { display: flex; justify-content: flex-end; gap: -4px; margin-top: -8px; }
 .native-card-avatars .native-avatar { border: 2px solid #111214; }
+.native-card-avatars .native-status { right: -1px; bottom: -1px; width: 8px; height: 8px; border-width: 2px; }
 .native-card-activity { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #292b30; color: #a2a5af; }
 .native-card-activity svg { color: #b0b4c0; }
 .native-card-activity div { display: grid; gap: 2px; min-width: 0; }
