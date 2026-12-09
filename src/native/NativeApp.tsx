@@ -1,7 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react'
-import { useDialog } from 'react-aria'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
@@ -17,25 +15,28 @@ import {
   ChevronRight,
   Circle,
   Compass,
+  Copy,
   CreditCard,
   FilePlus2,
+  Flag,
   Gift,
   Gamepad2,
   Gem,
   Heart,
-  Headphones,
   Keyboard,
   Link2,
   LogOut,
-  Home,
   Download,
+  CalendarPlus,
+  ListChecks,
   LoaderCircle,
-  MessageCircle,
   Mic,
-  MicOff,
+  MessageCircle,
+  Puzzle,
   MoreVertical,
   Plus,
   Palette,
+  Pencil,
   Phone,
   Pin,
   Play,
@@ -44,10 +45,12 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Smile,
+  SmilePlus,
   Sparkles,
   Star,
   ShieldCheck,
   Upload,
+  Trash2,
   UserRound,
   UserPlus,
   UsersRound,
@@ -56,6 +59,8 @@ import {
   WandSparkles,
   X,
   Zap,
+  MoreHorizontal,
+  Reply,
 } from 'lucide-react'
 import './native.css'
 
@@ -102,10 +107,11 @@ const activeCards: ActiveCard[] = [
   { name: 'Maverick', initials: 'MV', detail: 'GTA V with Medal - 5m', activity: 'Clipping GTA V' },
 ]
 
-const serverButtons = [
-  { label: 'Início', icon: Home, active: true },
-  { label: 'Mensagens', icon: MessageCircle },
-  { label: 'Grupos', icon: UsersRound },
+const nativeServers = [
+  { label: 'Projeto X', initials: 'PX', tone: 'violet' },
+  { label: 'PAQUISTÃO PKRL', initials: 'PK', tone: 'green' },
+  { label: 'BRAVA', initials: 'BR', tone: 'blue' },
+  { label: 'DIESEL', initials: 'DS', tone: 'orange' },
 ]
 
 const menuButtons: { label: string; icon: LucideIcon; badge?: string }[] = [
@@ -270,91 +276,225 @@ function AddFriendView() {
   )
 }
 
-type DirectMessage = { author: string; text: string; time: string; own?: boolean }
+type DirectMessage = { author: string; text: string; time: string; own?: boolean; kind?: 'text' | 'sticker' | 'image' | 'reacted' }
 
-const NativeEmojiPicker = lazy(() => import('emoji-picker-react'))
+const nativeEmojiGroups = [
+  { label: 'Smileys & People', items: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🫡', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕'] },
+  { label: 'Animals & Nature', items: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🙈', '🙉', '🙊', '🐒', '🐔', '🐧', '🐦', '🐤', '🦄', '🐝', '🦋', '🐌', '🐞', '🐠', '🐟', '🐬', '🐳', '🌸', '🌹', '🌻', '🌈', '✨', '🔥', '🌙', '⭐'] },
+  { label: 'Food & Objects', items: ['🍎', '🍓', '🍕', '🍔', '🍟', '🌭', '🍿', '🍩', '🍪', '🎂', '☕', '🍺', '🎮', '🎧', '🎵', '🎤', '🏆', '💎', '💡', '📌', '✅', '❌', '⚠️', '🚀', '💜', '💙', '💚', '💛', '🖤', '🤍', '❤️', '💔', '💯', '🙏', '👏', '👍', '👎', '👀'] },
+]
 
-function NativeEmojiMenu({ anchorRef, onPick, onClose }: { anchorRef: { current: HTMLButtonElement | null }; onPick: (emoji: string) => void; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement | null>(null)
-  const { refs, floatingStyles } = useFloating({
-    placement: 'top-end',
-    strategy: 'fixed',
-    middleware: [offset(12), flip({ padding: 16 }), shift({ padding: 16 })],
-    whileElementsMounted: autoUpdate,
-  })
-  const { dialogProps } = useDialog({ 'aria-label': 'Seletor de emojis' }, dialogRef)
+const nativeStickerItems = [
+  { label: 'eu hein', glyph: '😳', tone: 'blue' },
+  { label: 'quem não deve', glyph: '🙅', tone: 'pink' },
+  { label: 'continua', glyph: '🐈', tone: 'dark' },
+  { label: 'vida boa', glyph: '🌴', tone: 'green' },
+  { label: 'quem?', glyph: '🧐', tone: 'gold' },
+  { label: 'não nasci ontem', glyph: '😼', tone: 'violet' },
+  { label: 'de boa', glyph: '😎', tone: 'teal' },
+  { label: 'me ajuda', glyph: '🥺', tone: 'red' },
+]
+
+const nativeGifItems = [
+  { label: 'risada', glyph: '😂', tone: 'orange' },
+  { label: 'aplausos', glyph: '👏', tone: 'blue' },
+  { label: 'surpresa', glyph: '😮', tone: 'purple' },
+  { label: 'dançando', glyph: '🕺', tone: 'pink' },
+  { label: 'comemorando', glyph: '🎉', tone: 'green' },
+  { label: 'olá', glyph: '👋', tone: 'gold' },
+]
+
+const nativeQuickReactionDefaults = ['👍', '❤️', '😂', '🔥', '👏', '😄', '🎉', '😮']
+
+function NativeMessageActions({ quickEmojis, onReact, onMore }: { quickEmojis: string[]; onReact: (emoji: string) => void; onMore: () => void }) {
+  return <div className="native-message-actions" aria-label="Ações da mensagem">
+    {quickEmojis.map((emoji) => <button type="button" key={emoji} aria-label={`Reagir com ${emoji}`} title={`Reagir com ${emoji}`} onClick={() => onReact(emoji)}>{emoji}</button>)}
+    <button type="button" aria-label="Adicionar reação" title="Adicionar reação"><SmilePlus size={15} /></button>
+    <button type="button" aria-label="Responder" title="Responder"><Reply size={15} /></button>
+    <button type="button" aria-label="Mais opções" title="Mais opções" onClick={(event) => { event.stopPropagation(); onMore() }}><MoreHorizontal size={15} /></button>
+  </div>
+}
+
+function NativeMessageDateDivider({ date }: { date: string }) {
+  return <div className="native-direct-date"><span>{date}</span></div>
+}
+
+function NativeTextMessageMenu({ variant = 'text', onClose }: { variant?: 'text' | 'sticker' | 'image' | 'reacted'; onClose: () => void }) {
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
+  const items = [
+    { label: 'Adicionar reação', icon: Smile, arrow: true },
+    ...(variant === 'reacted' ? [{ label: 'Ver reações', icon: Smile, divider: true }] : []),
+    ...(variant === 'text' || variant === 'image' ? [{ label: 'Editar mensagem', icon: Pencil }] : []),
+    { label: 'Responder', icon: Reply },
+    { label: 'Encaminhar', icon: ArrowRight },
+    ...(variant === 'text' ? [{ label: 'Copiar texto', icon: Copy, divider: true }] : []),
+    ...(variant !== 'text' ? [{ label: 'Fixar mensagem', icon: Pin, divider: true }] : []),
+    { label: 'Favoritar mensagem', icon: Star },
+    { label: 'Criar lembrete', icon: Bell, arrow: true },
+    { label: 'Apps', icon: Puzzle, arrow: true },
+    { label: 'Marcar como não lido', icon: CheckCircle2 },
+    { label: 'Copiar link da mensagem', icon: Link2 },
+    { label: 'Falar mensagem', icon: Volume2 },
+  ]
+
+  useLayoutEffect(() => {
+    const reposition = () => {
+      const menu = menuRef.current
+      const anchor = menu?.closest<HTMLElement>('.native-direct-message, .native-server-message')
+      if (!menu || !anchor) return
+      const anchorRect = anchor.getBoundingClientRect()
+      const menuRect = menu.getBoundingClientRect()
+      const contentRoot = menu.closest<HTMLElement>('.native-direct-page, .native-server-main')
+      const header = contentRoot?.querySelector<HTMLElement>('.native-direct-header, .native-server-chat-header')
+      const composer = contentRoot?.querySelector<HTMLElement>('.native-direct-composer')
+      const topBoundary = Math.max(12, (header?.getBoundingClientRect().bottom ?? 12) + 8)
+      const bottomBoundary = Math.min(window.innerHeight - 12, (composer?.getBoundingClientRect().top ?? window.innerHeight) - 8)
+      const availableHeight = Math.max(120, bottomBoundary - topBoundary)
+      const menuHeight = Math.min(menuRect.height, availableHeight)
+      const gap = 8
+      const shouldOpenAbove = anchorRect.top + 30 + menuHeight > bottomBoundary
+      const rawTop = shouldOpenAbove ? bottomBoundary - menuHeight : anchorRect.top + 30
+      const maxTop = Math.max(topBoundary, bottomBoundary - menuHeight)
+      const top = Math.min(Math.max(rawTop, topBoundary), maxTop)
+      const rawLeft = anchorRect.right - menuRect.width - gap
+      const maxLeft = Math.max(12, window.innerWidth - menuRect.width - 12)
+      const left = Math.min(Math.max(rawLeft, 12), maxLeft)
+      setMenuPosition({ top, left, maxHeight: availableHeight })
+    }
+    reposition()
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', reposition, true)
+    return () => { window.removeEventListener('resize', reposition); window.removeEventListener('scroll', reposition, true) }
+  }, [])
 
   useEffect(() => {
-    refs.setReference(anchorRef.current)
-  }, [anchorRef, refs])
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      const target = event.target instanceof Element ? event.target : null
+      if (!menuRef.current?.contains(event.target) && !target?.closest('.native-message-actions')) onClose()
     }
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target
-      if (!(target instanceof Node)) return
-      if (!dialogRef.current?.contains(target) && !anchorRef.current?.contains(target)) onClose()
-    }
+    document.addEventListener('pointerdown', closeOnOutsideClick, true)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick, true)
+  }, [onClose])
 
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('pointerdown', handlePointerDown, true)
-    dialogRef.current?.focus()
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('pointerdown', handlePointerDown, true)
-    }
-  }, [anchorRef, onClose])
+  return <div ref={menuRef} style={menuPosition ? { top: menuPosition.top, left: menuPosition.left, maxHeight: menuPosition.maxHeight } : undefined} className={`native-message-more-menu${menuPosition ? ' is-positioned' : ''}`} role="menu" aria-label="Ações da mensagem" onClick={(event) => event.stopPropagation()}>
+    <div className="native-message-more-reactions"><button type="button" aria-label="Reagir com aprovação">✅</button><button type="button" aria-label="Reagir com coração">❤️</button><button type="button" aria-label="Reagir com risada">😂</button><button type="button" aria-label="Adicionar reação"><SmilePlus size={16} /></button></div>
+    <div className="native-message-more-list">{items.map(({ label, icon: Icon, arrow, divider }) => <button type="button" role="menuitem" className={divider ? 'has-divider' : ''} key={label}><Icon size={16} /><span>{label}</span>{arrow && <ChevronRight size={15} />}</button>)}<button type="button" role="menuitem" className="is-danger has-divider">{variant === 'reacted' ? <Flag size={16} /> : <Trash2 size={16} />}<span>{variant === 'reacted' ? 'Denunciar mensagem' : 'Excluir mensagem'}</span></button><button type="button" role="menuitem" className="has-divider"><Copy size={16} /><span>Copiar ID da mensagem</span></button></div>
+  </div>
+}
 
-  const content = (
-    <div
-      ref={(node) => {
-        dialogRef.current = node
-        refs.setFloating(node)
-      }}
-      {...dialogProps}
-      className="native-emoji-menu"
-      style={floatingStyles}
-      tabIndex={-1}
-    >
-      <header className="native-emoji-menu-head">
-        <div>
-          <span className="native-emoji-menu-kicker">EXPRESSÕES</span>
-          <strong>Escolha um emoji</strong>
-        </div>
-        <button type="button" aria-label="Fechar seletor de emojis" onClick={onClose}><X size={16} /></button>
-      </header>
-      <div className="native-emoji-menu-body">
-        <Suspense fallback={<div className="native-emoji-menu-loading">Carregando emojis...</div>}>
-          <NativeEmojiPicker
-            theme="dark"
-            lazyLoadEmojis
-            searchPlaceholder="Pesquisar emoji"
-            previewConfig={{ showPreview: false }}
-            onEmojiClick={(item) => onPick(item.emoji)}
-          />
-        </Suspense>
-      </div>
-      <footer className="native-emoji-menu-foot"><span>Selecione para inserir na conversa</span><kbd>ESC</kbd></footer>
+type NativeExpressionTab = 'GIFs' | 'Figurinha' | 'Emoji'
+
+function NativeExpressionMenu({ tab, onTabChange, query, onQueryChange, onPick, onClose }: { tab: NativeExpressionTab; onTabChange: (tab: NativeExpressionTab) => void; query: string; onQueryChange: (query: string) => void; onPick: (value: string) => void; onClose: () => void }) {
+  const filteredEmoji = nativeEmojiGroups.map((group) => ({ ...group, items: group.items.filter((emoji) => !query.trim() || emoji.includes(query.trim())) })).filter((group) => group.items.length)
+  const filteredStickers = nativeStickerItems.filter((item) => !query.trim() || item.label.includes(query.trim().toLocaleLowerCase('pt-BR')))
+  const filteredGifs = nativeGifItems.filter((item) => !query.trim() || item.label.includes(query.trim().toLocaleLowerCase('pt-BR')))
+  const tabs: NativeExpressionTab[] = ['GIFs', 'Figurinha', 'Emoji']
+
+  return <section className="native-expression-menu" role="dialog" aria-label="Seletor de expressões">
+    <aside className="native-expression-server-rail" aria-label="Servidores do seletor"><button type="button" className="native-expression-server is-home" aria-label="Mensagens diretas">P</button>{nativeServers.map((server, index) => <button type="button" key={server.label} className={`native-expression-server is-${server.tone}${index === 0 ? ' is-active' : ''}`} aria-label={server.label} title={server.label}>{server.initials}</button>)}</aside>
+    <div className="native-expression-content">
+      <div className="native-expression-tabs" role="tablist" aria-label="Tipo de expressão">{tabs.map((item) => <button type="button" role="tab" aria-selected={tab === item} className={tab === item ? 'is-active' : ''} key={item} onClick={() => onTabChange(item)}>{item}</button>)}</div>
+      <div className="native-expression-search"><Search size={16} /><input autoFocus value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder={tab === 'Emoji' ? 'Pesquisar emoji' : tab === 'Figurinha' ? 'Buscar figurinha' : 'Buscar GIF'} aria-label={`Buscar ${tab}`} /></div>
+      {tab === 'Emoji' && <>
+      <div className="native-expression-categories" aria-label="Categorias de emoji"><button type="button" className="is-active">◔</button><button type="button">☺</button><button type="button">🐱</button><button type="button">🍔</button><button type="button">⚽</button><button type="button">💡</button><button type="button">🚩</button></div>
+      <div className="native-expression-section-title"><span>Utilizados com frequência</span><ChevronDown size={15} /></div>
+      <div className="native-expression-emoji-grid">{filteredEmoji.flatMap((group) => group.items).slice(0, query ? 120 : 48).map((emoji, index) => <button type="button" key={`${emoji}-${index}`} aria-label={`Usar ${emoji}`} onClick={() => onPick(emoji)}>{emoji}</button>)}</div>
+      {!filteredEmoji.length && <p className="native-expression-empty">Nenhum emoji encontrado.</p>}
+      </>}
+      {tab === 'Figurinha' && <>
+      <div className="native-expression-section-title"><span>Utilizados com frequência</span><ChevronRight size={15} /></div>
+      <div className="native-expression-sticker-server"><span>🙂</span><div><strong>Projeto X</strong><small>Figurinhas disponíveis nesta conversa</small></div><button type="button" onClick={() => onClose()}>Gerenciar figurinhas</button></div>
+      <div className="native-expression-sticker-grid">{filteredStickers.map((item) => <button type="button" key={item.label} className={`native-expression-sticker is-${item.tone}`} onClick={() => onPick(item.glyph)}><strong>{item.glyph}</strong><span>{item.label}</span></button>)}</div>
+      {!filteredStickers.length && <p className="native-expression-empty">Nenhuma figurinha encontrada.</p>}
+      </>}
+      {tab === 'GIFs' && <>
+      <div className="native-expression-section-title"><span>GIFs populares</span><ChevronRight size={15} /></div>
+      <div className="native-expression-gif-grid">{filteredGifs.map((item) => <button type="button" key={item.label} className={`native-expression-gif is-${item.tone}`} onClick={() => onPick(item.glyph)}><strong>{item.glyph}</strong><span>{item.label}</span></button>)}</div>
+      {!filteredGifs.length && <p className="native-expression-empty">Nenhum GIF encontrado.</p>}
+      </>}
+      <div className="native-expression-footer"><Smile size={17} /><span>{tab === 'Emoji' ? 'Selecione para inserir na conversa' : 'Conteúdo local de demonstração'}</span><kbd>ESC</kbd></div>
     </div>
-  )
+  </section>
+}
 
-  return createPortal(content, document.body)
+function DirectConversationActions() {
+  return <div className="native-direct-actions native-global-direct-actions">
+    <button aria-label="Iniciar chamada"><Phone size={18} /></button>
+    <button aria-label="Iniciar vídeo"><Video size={18} /></button>
+    <button aria-label="Fixar conversa"><Pin size={18} /></button>
+    <button aria-label="Adicionar amigo"><UserPlus size={18} /></button>
+    <button aria-label="Adicionar grupo"><UsersRound size={18} /></button>
+    <label className="native-direct-search"><input placeholder="Buscar na conversa" aria-label="Buscar na conversa" /><Search size={17} /></label>
+  </div>
+}
+
+function NativeMessageComposer({ value, onChange, onSubmit, placeholder, ariaLabel }: { value: string; onChange: (value: string) => void; onSubmit: React.FormEventHandler<HTMLFormElement>; placeholder: string; ariaLabel: string }) {
+  const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false)
+  const [expressionMenuOpen, setExpressionMenuOpen] = useState(false)
+  const [expressionTab, setExpressionTab] = useState<NativeExpressionTab>('Emoji')
+  const [expressionQuery, setExpressionQuery] = useState('')
+  const attachmentMenuRef = useRef<HTMLDivElement>(null)
+  const attachmentInputRef = useRef<HTMLInputElement>(null)
+  const expressionMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!attachmentMenuOpen && !expressionMenuOpen) return undefined
+    const close = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (!attachmentMenuRef.current?.contains(event.target)) setAttachmentMenuOpen(false)
+      if (!expressionMenuRef.current?.contains(event.target)) setExpressionMenuOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setAttachmentMenuOpen(false); setExpressionMenuOpen(false) } }
+    window.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', escape)
+    return () => { window.removeEventListener('pointerdown', close, true); window.removeEventListener('keydown', escape) }
+  }, [attachmentMenuOpen, expressionMenuOpen])
+
+  return <form className="native-direct-composer" onSubmit={onSubmit}>
+    <div ref={attachmentMenuRef} className="native-attachment-anchor">
+      <button type="button" aria-label="Adicionar anexo" aria-haspopup="menu" aria-expanded={attachmentMenuOpen} onClick={() => setAttachmentMenuOpen((open) => !open)}><Plus size={20} /></button>
+      {attachmentMenuOpen && <div className="native-attachment-menu" role="menu" aria-label="Anexos">
+        <button type="button" role="menuitem" onClick={() => { setAttachmentMenuOpen(false); attachmentInputRef.current?.click() }}><FilePlus2 size={17} /><span>Enviar um arquivo</span></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><Upload size={17} /><span>Compartilhe um clipe</span></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><MessageCircle size={17} /><span>Criar tópico</span></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><ListChecks size={17} /><span>Criar enquete</span></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><Puzzle size={17} /><span>Use apps</span></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><CalendarPlus size={17} /><span>Agendar mensagem</span><ChevronRight size={15} className="native-attachment-menu-chevron" /></button>
+        <button type="button" role="menuitem" onClick={() => setAttachmentMenuOpen(false)}><Mic size={17} /><span>Gravar mensagem de voz</span></button>
+      </div>}
+      <input ref={attachmentInputRef} type="file" hidden onChange={() => setAttachmentMenuOpen(false)} />
+    </div>
+    <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} aria-label={ariaLabel} />
+    <div ref={expressionMenuRef} className="native-expression-anchor">
+      <button type="button" aria-label="Abrir emojis, GIFs e figurinhas" aria-haspopup="dialog" aria-expanded={expressionMenuOpen} onClick={() => setExpressionMenuOpen((open) => !open)}><Smile size={18} /></button>
+      {expressionMenuOpen && <NativeExpressionMenu tab={expressionTab} onTabChange={(tab) => { setExpressionTab(tab); setExpressionQuery('') }} query={expressionQuery} onQueryChange={setExpressionQuery} onPick={(item) => { onChange(`${value}${item}`); setExpressionMenuOpen(false) }} onClose={() => setExpressionMenuOpen(false)} />}
+    </div>
+  </form>
 }
 
 function DirectMessageView({ contact, onMessageSent }: { contact: string; onMessageSent?: () => void }) {
   const initials = contact.slice(0, 2).toUpperCase()
   const contactOnline = directContactOnline(contact)
   const [draft, setDraft] = useState('')
-  const [expressionPickerOpen, setExpressionPickerOpen] = useState(false)
-  const expressionTriggerRef = useRef<HTMLButtonElement>(null)
+  const [emojiUsage, setEmojiUsage] = useState<Record<string, number>>({})
+  const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
+  const [fallbackQuickEmojis] = useState(() => [...nativeQuickReactionDefaults].sort(() => Math.random() - 0.5).slice(0, 3))
   const [messages, setMessages] = useState<DirectMessage[]>([
     { author: contact, text: 'Oi! Tudo bem por aí?', time: 'Ontem às 20:41' },
     { author: 'Sublime', text: 'Tudo certo! O que você está fazendo?', time: 'Ontem às 20:42', own: true },
     { author: contact, text: 'Preciso de você pra terminar a parte da agenda.', time: 'Ontem às 20:43' },
     { author: 'Sublime', text: 'Pode deixar, vou olhar isso agora.', time: 'Ontem às 20:45', own: true },
   ])
+  const quickEmojis = useMemo(() => {
+    const frequent = Object.entries(emojiUsage).sort(([, first], [, second]) => second - first).map(([emoji]) => emoji)
+    return [...frequent, ...fallbackQuickEmojis.filter((emoji) => !frequent.includes(emoji))].slice(0, 3)
+  }, [emojiUsage, fallbackQuickEmojis])
+
+  const useQuickReaction = (emoji: string) => {
+    setEmojiUsage((current) => ({ ...current, [emoji]: (current[emoji] ?? 0) + 1 }))
+  }
 
   const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -369,33 +509,22 @@ function DirectMessageView({ contact, onMessageSent }: { contact: string; onMess
     <section className="native-direct-page" aria-label={`Conversa direta com ${contact}`}>
       <header className="native-direct-header">
         <div className="native-direct-contact"><Avatar initials={initials} online={contactOnline} size="small" /><div><strong>{contact.toUpperCase()}</strong><span>{contact.toLowerCase()}zin1065</span></div></div>
-        <div className="native-direct-actions">
-          <button aria-label="Iniciar chamada"><Phone size={18} /></button>
-          <button aria-label="Iniciar vídeo"><Video size={18} /></button>
-          <button aria-label="Fixar conversa"><Pin size={18} /></button>
-          <button aria-label="Adicionar amigo"><UserPlus size={18} /></button>
-          <button aria-label="Adicionar grupo"><UsersRound size={18} /></button>
-          <label className="native-direct-search"><input placeholder={`Buscar ${contact.toLowerCase()}zin1065`} aria-label="Buscar na conversa" /><Search size={17} /></label>
-        </div>
       </header>
 
       <div className="native-direct-messages">
         <div className="native-direct-welcome"><Avatar initials={initials} online={contactOnline} size="large" /><h1>{contact}</h1><p>Este é o começo da sua conversa direta.</p></div>
-        <div className="native-direct-date"><span>1 de dezembro de 2026</span></div>
+        {messages.length > 0 && <NativeMessageDateDivider date="1 de dezembro de 2026" />}
         {messages.map((message, index) => (
-          <article className={`native-direct-message${message.own ? ' is-own' : ''}`} key={`${message.time}-${index}`}>
+          <article className={`native-direct-message${message.own ? ' is-own' : ''}${openMessageMenu === `${message.time}-${index}` ? ' has-message-menu' : ''}`} key={`${message.time}-${index}`}>
+            <NativeMessageActions quickEmojis={quickEmojis} onReact={useQuickReaction} onMore={() => setOpenMessageMenu((current) => current === `${message.time}-${index}` ? null : `${message.time}-${index}`)} />
+            {openMessageMenu === `${message.time}-${index}` && <NativeTextMessageMenu onClose={() => setOpenMessageMenu(null)} variant={message.kind === 'sticker' ? 'sticker' : message.kind === 'image' ? 'image' : message.kind === 'reacted' ? 'reacted' : 'text'} />}
             <Avatar initials={message.own ? 'S' : initials} online={message.own ? true : contactOnline} size="medium" />
             <div className="native-direct-message-copy"><div className="native-direct-message-meta"><strong>{message.author}</strong><span>{message.time}</span></div><p>{message.text}</p></div>
           </article>
         ))}
       </div>
 
-      <form className="native-direct-composer" onSubmit={sendMessage}>
-        <button type="button" aria-label="Adicionar anexo"><Plus size={20} /></button>
-        <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Conversar em @${contact}`} aria-label={`Mensagem para ${contact}`} />
-        <div className="native-direct-composer-actions"><button ref={expressionTriggerRef} type="button" aria-label="Adicionar emoji" aria-expanded={expressionPickerOpen} onClick={() => setExpressionPickerOpen((open) => !open)}><Smile size={18} /></button></div>
-      </form>
-      {expressionPickerOpen && <NativeEmojiMenu anchorRef={expressionTriggerRef} onPick={(emoji) => { setDraft((value) => `${value}${emoji}`); setExpressionPickerOpen(false) }} onClose={() => setExpressionPickerOpen(false)} />}
+      <NativeMessageComposer value={draft} onChange={setDraft} onSubmit={sendMessage} placeholder={`Conversar em @${contact}`} ariaLabel={`Mensagem para ${contact}`} />
     </section>
   )
 }
@@ -431,7 +560,7 @@ const profileMutualServers = [
   { name: 'Liga das Tropas', detail: '#77349 · Juninzn57', initials: 'LT' },
 ]
 
-function DirectProfileModal({ contact, onClose, initialTab = 'Atividade' }: { contact: string; onClose: () => void; initialTab?: ProfileTab }) {
+function DirectProfileModal({ contact, onClose, onOpenConversation, initialTab = 'Atividade' }: { contact: string; onClose: () => void; onOpenConversation: (contact: string) => void; initialTab?: ProfileTab }) {
   const [tab, setTab] = useState<ProfileTab>(initialTab)
   const initials = contact.slice(0, 2).toUpperCase()
   const contactOnline = directContactOnline(contact)
@@ -449,12 +578,13 @@ function DirectProfileModal({ contact, onClose, initialTab = 'Atividade' }: { co
         <div className="native-profile-modal-grid">
           <aside className="native-profile-identity">
             <div className="native-profile-cover" />
+            <div className="native-profile-identity-header" aria-hidden="true" />
             <div className="native-profile-avatar"><Avatar initials={initials} online={contactOnline} size="large" /></div>
             <div className="native-profile-identity-copy">
               <h2>{contact}</h2>
               <p>@{contact.toLowerCase().replaceAll(' ', '')} · son of the king</p>
               <div className="native-profile-badges"><span><Gamepad2 size={14} /></span><span><Sparkles size={14} /></span><span><MessageCircle size={14} /></span><span><Star size={14} /></span></div>
-              <div className="native-profile-actions"><button type="button" className="native-profile-message"><MessageCircle size={15} />Mensagem</button><button type="button" aria-label="Adicionar amigo"><UserPlus size={16} /></button><button type="button" aria-label="Mais opções"><MoreVertical size={17} /></button></div>
+              <div className="native-profile-actions"><button type="button" className="native-profile-message" onClick={() => onOpenConversation(contact)}><MessageCircle size={15} />Mensagem</button><button type="button" aria-label="Adicionar amigo"><UserPlus size={16} /></button><button type="button" aria-label="Mais opções"><MoreVertical size={17} /></button></div>
               <a className="native-profile-link" href={`https://polcord.app/${contact.toLowerCase().replaceAll(' ', '')}`} target="_blank" rel="noreferrer"><Link2 size={14} />polcord.app/{contact.toLowerCase().replaceAll(' ', '')}</a>
               <dl className="native-profile-meta"><div><dt>Membro desde</dt><dd>16 de nov. de 2018</dd></div><div><dt>Amigos desde</dt><dd>19 de nov. de 2026</dd></div></dl>
               <div className="native-profile-connections"><span>Conexões</span><p><span className="native-profile-connection-icon is-green">S</span>Spotify ↗</p><p><span className="native-profile-connection-icon is-purple">T</span>Twitch ↗</p></div>
@@ -467,7 +597,7 @@ function DirectProfileModal({ contact, onClose, initialTab = 'Atividade' }: { co
             </nav>
             <div className="native-profile-tab-content">
               {tab === 'Atividade' && <section><h3>Atividade recente</h3><div className="native-profile-activity-list">{profileActivities.map((activity) => <article className="native-profile-activity-card" key={activity.title}><span className="native-profile-activity-art">{activity.icon}</span><div><strong>{activity.title}</strong><span>{activity.detail}</span></div><MoreVertical size={16} /></article>)}</div></section>}
-              {tab === 'Amigos mútuos' && <section><div className="native-profile-mutual-list">{profileMutualFriends.map((friend) => <div className="native-profile-mutual-row" key={friend.name}><Avatar initials={friend.initials} online={friend.online} size="medium" /><div><strong>{friend.name}</strong>{friend.detail && <span>{friend.detail}</span>}</div></div>)}</div></section>}
+              {tab === 'Amigos mútuos' && <section><div className="native-profile-mutual-list">{profileMutualFriends.map((friend) => <button type="button" className="native-profile-mutual-row" key={friend.name} onClick={() => onOpenConversation(friend.name)}><Avatar initials={friend.initials} online={friend.online} size="medium" /><div><strong>{friend.name}</strong>{friend.detail && <span>{friend.detail}</span>}</div></button>)}</div></section>}
               {tab === 'Servidores mútuos' && <section><h3>Servidores que vocês têm em comum</h3><div className="native-profile-server-list">{profileMutualServers.map((server) => <div className="native-profile-server-row" key={server.name}><span className="native-profile-server-icon">{server.initials}</span><div><strong>{server.name}</strong>{server.detail && <span>{server.detail}</span>}</div></div>)}</div></section>}
             </div>
           </main>
@@ -478,11 +608,102 @@ function DirectProfileModal({ contact, onClose, initialTab = 'Atividade' }: { co
   )
 }
 
+function NativeServerCreateModal({ onClose, onCreate, onMoreOptions }: { onClose: () => void; onCreate: (name: string) => void; onMoreOptions: () => void }) {
+  const [name, setName] = useState('Servidor de MEGAN')
+
+  return <div className="native-server-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="native-server-modal" role="dialog" aria-modal="true" aria-labelledby="native-server-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+      <button type="button" className="native-server-modal-close" onClick={onClose} aria-label="Fechar criação de servidor"><X size={19} /></button>
+      <h2 id="native-server-modal-title">Personalize o seu servidor</h2>
+      <p className="native-server-modal-description">Deixe seu novo servidor com a sua cara dando um nome e um ícone a ele. Se quiser, é possível mudar depois.</p>
+      <button type="button" className="native-server-upload" aria-label="Enviar ícone do servidor"><Upload size={21} /><span>Enviar</span><b>+</b></button>
+      <label className="native-server-name-field"><span>Nome do servidor <b>*</b></span><input value={name} onChange={(event) => setName(event.target.value)} autoFocus /></label>
+      <p className="native-server-modal-helper">Ao criar um servidor, você concorda com as <a href="#community-guidelines" onClick={(event) => event.preventDefault()}>diretrizes da comunidade</a> do Discord.</p>
+      <div className="native-server-modal-footer"><button type="button" className="native-server-import" onClick={onMoreOptions}>Mais Opções</button><button type="button" className="native-server-create" disabled={!name.trim()} onClick={() => onCreate(name.trim())}>Criar</button></div>
+    </section>
+  </div>
+}
+
+function NativeServerJoinModal({ mode, onClose, onBack, onOpenTemplate, onJoin }: { mode: 'join' | 'template'; onClose: () => void; onBack: () => void; onOpenTemplate: () => void; onJoin: (link: string) => void }) {
+  const [inviteLink, setInviteLink] = useState('')
+  const isTemplate = mode === 'template'
+
+  return <div className="native-server-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section className={`native-server-modal native-server-join-modal${isTemplate ? ' native-server-template-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="native-server-join-title" onMouseDown={(event) => event.stopPropagation()}>
+      <button type="button" className="native-server-modal-close" onClick={onClose} aria-label="Fechar entrada no servidor"><X size={19} /></button>
+      <h2 id="native-server-join-title">{isTemplate ? 'Importar um modelo de servidor' : 'Entrar em um servidor'}</h2>
+      <p className="native-server-modal-description">{isTemplate ? 'Insira um link de modelo abaixo para criar um novo servidor' : 'Insira um convite abaixo para entrar em um servidor existente'}</p>
+      <label className="native-server-name-field"><span>{isTemplate ? 'Link do modelo' : 'Link de convite'} <b>*</b></span><input value={inviteLink} onChange={(event) => setInviteLink(event.target.value)} placeholder={isTemplate ? 'https://discord.new/...' : 'https://discord.gg/hTkZmak'} autoFocus /></label>
+      {!isTemplate && <button type="button" className="native-server-discovery" onClick={onOpenTemplate}><span><Compass size={20} /></span><div><strong>Importar um modelo de servidor</strong><small>Ao clicar aqui, você poderá importar um modelo<br />e criar um servidor personalizado.</small></div><ChevronRight size={22} /></button>}
+      <div className="native-server-modal-footer native-server-join-footer"><button type="button" className="native-server-import native-server-back" onClick={onBack}>Voltar</button><button type="button" className="native-server-create" disabled={!inviteLink.trim()} onClick={() => onJoin(inviteLink.trim())}>{isTemplate ? 'Criar servidor' : 'Entrar no servidor'}</button></div>
+    </section>
+  </div>
+}
+
+function NativeServerWorkspace({ serverName, membersVisible, onToggleMembers }: { serverName: string; membersVisible: boolean; onToggleMembers: () => void }) {
+  const [channel, setChannel] = useState('geral')
+  const [draft, setDraft] = useState('')
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const profileTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const [messages, setMessages] = useState([
+    { author: 'Sublime', initials: 'S', text: `Bem-vindo ao ${serverName}!`, time: 'Hoje às 15:04', own: true },
+    { author: 'MEGAN', initials: 'M', text: 'Este é o começo do servidor.', time: 'Hoje às 15:05' },
+  ])
+  const [emojiUsage, setEmojiUsage] = useState<Record<string, number>>({})
+  const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
+  const quickEmojis = useMemo(() => {
+    const frequent = Object.entries(emojiUsage).sort(([, first], [, second]) => second - first).map(([emoji]) => emoji)
+    return [...frequent, ...nativeQuickReactionDefaults.filter((emoji) => !frequent.includes(emoji))].slice(0, 3)
+  }, [emojiUsage])
+  const useQuickReaction = (emoji: string) => setEmojiUsage((current) => ({ ...current, [emoji]: (current[emoji] ?? 0) + 1 }))
+  const members = [
+    { name: 'Sublime', initials: 'S', status: 'Invisível' },
+    { name: 'MEGAN', initials: 'MG', status: 'Online' },
+    { name: 'JACK', initials: 'JA', status: 'Disponível' },
+    { name: 'PAQUISTÃO PKRL', initials: 'PK', status: 'Jogando' },
+  ]
+
+  const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const text = draft.trim()
+    if (!text) return
+    setMessages((current) => [...current, { author: 'Sublime', initials: 'S', text, time: 'Agora', own: true }])
+    setDraft('')
+  }
+
+  return <>
+    <aside className="native-sidebar native-server-sidebar">
+      <header className="native-server-sidebar-header"><strong>{serverName}</strong><button type="button" aria-label="Abrir opções do servidor"><ChevronDown size={17} /></button></header>
+      <div className="native-server-channel-list">
+        <div className="native-server-channel-heading"><span>CANAIS DE TEXTO</span><button type="button" aria-label="Adicionar canal de texto"><Plus size={15} /></button></div>
+        {['geral'].map((item) => <button type="button" key={item} className={`native-server-channel${channel === item ? ' is-active' : ''}`} onClick={() => setChannel(item)}><span>#</span>{item}</button>)}
+        <div className="native-server-channel-heading"><span>CANAIS DE VOZ</span><button type="button" aria-label="Adicionar canal de voz"><Plus size={15} /></button></div>
+        {['Sala principal'].map((item) => <button type="button" key={item} className="native-server-channel"><Volume2 size={15} />{item}</button>)}
+      </div>
+      <div className="native-user-dock">
+        <button ref={profileTriggerRef} type="button" className="native-user-profile-trigger" aria-expanded={profileMenuOpen} aria-haspopup="menu" onClick={() => setProfileMenuOpen((open) => !open)}>
+          <Avatar initials="S" online size="medium" />
+          <div className="native-user-copy"><strong>SUBLIME</strong><span>Invisível</span></div>
+        </button>
+        <div className="native-user-actions"><button className="native-dock-action" aria-label="Configurações de áudio"><ChevronDown size={16} /></button><button className="native-dock-action" aria-label="Configurações"><Settings size={18} /></button></div>
+      </div>
+      {profileMenuOpen && <NativeUserProfileMenu triggerRef={profileTriggerRef} onClose={() => setProfileMenuOpen(false)} />}
+    </aside>
+    <main className="native-main native-server-main">
+      <header className="native-server-chat-header"><div className="native-server-channel-title"><strong><span>#</span> {channel}</strong></div><div className="native-server-chat-actions"><IconButton label="Marcar como lida" icon={CheckCircle2} /><IconButton label="Silenciar servidor" icon={Bell} /><IconButton label="Fixar canal" icon={Pin} /><IconButton label={membersVisible ? 'Ocultar membros' : 'Mostrar membros'} icon={UsersRound} active={membersVisible} onClick={onToggleMembers} /><label className="native-server-chat-search"><input placeholder={`Buscar ${serverName}`} aria-label={`Buscar em ${serverName}`} /><Search size={17} /></label></div></header>
+      <div className="native-server-messages"><div className="native-server-welcome"><span>#</span><h1>Bem-vindo ao #{channel}!</h1><p>Este é o início deste canal.</p></div>{messages.length > 0 && <NativeMessageDateDivider date="1 de dezembro de 2026" />}{messages.map((message, index) => { const messageId = `${message.time}-${index}`; return <article className={`native-server-message${openMessageMenu === messageId ? ' has-message-menu' : ''}`} key={messageId}><NativeMessageActions quickEmojis={quickEmojis} onReact={useQuickReaction} onMore={() => setOpenMessageMenu((current) => current === messageId ? null : messageId)} />{openMessageMenu === messageId && <NativeTextMessageMenu onClose={() => setOpenMessageMenu(null)} />}<Avatar initials={message.initials} online size="medium" /><div><div className="native-server-message-meta"><strong>{message.author}</strong><span>{message.time}</span></div><p>{message.text}</p></div></article>})}</div>
+      <NativeMessageComposer value={draft} onChange={setDraft} onSubmit={sendMessage} placeholder={`Conversar em #${channel}`} ariaLabel={`Mensagem em ${channel}`} />
+    </main>
+    {membersVisible && <aside className="native-active-panel native-server-members"><div className="native-server-members-header" aria-hidden="true" /><div className="native-server-member-list">{members.map((member) => <div className="native-server-member" key={member.name}><Avatar initials={member.initials} online size="small" /><div><strong>{member.name}</strong><span>{member.status}</span></div></div>)}</div></aside>}
+  </>
+}
+
 function DirectProfilePanel({ contact, onOpenFullProfile }: { contact: string; onOpenFullProfile: (tab?: ProfileTab) => void }) {
   const initials = contact.slice(0, 2).toUpperCase()
   const contactOnline = directContactOnline(contact)
   return (
     <aside className="native-dm-profile-panel">
+      <DirectConversationActions />
       <div className="native-dm-profile-cover" />
       <div className="native-dm-profile-avatar"><Avatar initials={initials} online={contactOnline} size="large" /></div>
       <div className="native-dm-profile-actions"><button aria-label="Adicionar amigo"><UserPlus size={16} /></button><button aria-label="Mais opções"><MoreVertical size={18} /></button></div>
@@ -495,6 +716,7 @@ function DirectProfilePanel({ contact, onOpenFullProfile }: { contact: string; o
 
 function NativeUserProfileMenu({ onClose, triggerRef }: { onClose: () => void; triggerRef: { current: HTMLButtonElement | null } }) {
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -520,14 +742,30 @@ function NativeUserProfileMenu({ onClose, triggerRef }: { onClose: () => void; t
     { label: 'Mudar de conta', icon: UsersRound, trailing: 'chevron' },
     { label: 'Copiar ID do usuário', icon: FilePlus2 },
   ]
+  const menuGroups = [menuItems.slice(0, 5), menuItems.slice(5)]
 
   return (
     <div ref={menuRef} className="native-user-profile-menu" role="menu" aria-label="Menu do perfil">
-      <div className="native-user-profile-menu-head"><Avatar initials="S" online size="large" /><div><strong>SUBLIME</strong><span>@sublime</span></div></div>
-      <button type="button" className="native-user-profile-collection" onClick={onClose}><Gamepad2 size={16} /><span>Coleção de jogos</span><ChevronRight size={16} /></button>
-      <div className="native-user-profile-menu-list">
-        {menuItems.map(({ label, icon: Icon, trailing }) => <button type="button" key={label} role="menuitem" onClick={onClose}><Icon size={16} /><span>{label}</span>{trailing === '!' && <b aria-label="Status invisível">!</b>}{trailing === 'chevron' && <ChevronRight size={16} />}</button>)}
+      <div className="native-user-profile-menu-banner" />
+      <div className="native-user-profile-menu-profile">
+        <div className="native-user-profile-menu-avatar"><Avatar initials="S" online size="large" /></div>
+        <div className="native-user-profile-menu-head"><strong>SUBLIME</strong><span>@sublime</span></div>
+        <div className="native-user-profile-menu-badges" aria-label="Insígnias do perfil"><span><Gamepad2 size={13} /></span><span><Sparkles size={13} /></span><span><MessageCircle size={13} /></span><span><Star size={13} /></span><b>+2</b></div>
       </div>
+      <button type="button" className="native-user-profile-collection" onClick={onClose}><Gamepad2 size={16} /><span>Coleção de jogos</span><ChevronRight size={16} /></button>
+      {menuGroups.map((group, groupIndex) => <div className="native-user-profile-menu-list" key={`group-${groupIndex}`}>
+        {group.map(({ label, icon: Icon, trailing }) => label === 'Invisível' ? <div className="native-profile-status-anchor" key={label} onMouseEnter={() => setStatusMenuOpen(true)} onMouseLeave={() => setStatusMenuOpen(false)}>
+          <button type="button" role="menuitem" onClick={(event) => event.stopPropagation()}><Icon size={16} /><span>{label}</span>{trailing === '!' && <b aria-label="Status invisível">!</b>}<ChevronRight size={16} /></button>
+          {statusMenuOpen && <div className="native-profile-status-menu" role="menu" aria-label="Status de presença" onMouseEnter={() => setStatusMenuOpen(true)} onMouseLeave={() => setStatusMenuOpen(false)}>
+            <button type="button" role="menuitem" onClick={onClose}><i className="native-profile-status-icon is-online" />Disponível</button>
+            <button type="button" role="menuitem" onClick={onClose}><i className="native-profile-status-icon is-idle">◔</i>Ausente<ChevronRight size={16} /></button>
+            <button type="button" role="menuitem" onClick={onClose}><i className="native-profile-status-icon is-dnd">−</i><span><strong>Não perturbar</strong><small>Você não receberá notificações na área de trabalho</small></span><ChevronRight size={16} /></button>
+            <button type="button" role="menuitem" onClick={onClose}><i className="native-profile-status-icon is-invisible" /><span><strong>Invisível</strong><small>Você vai aparecer Off-line</small></span><ChevronRight size={16} /></button>
+            <div className="native-profile-status-divider" />
+            <button type="button" role="menuitem" onClick={onClose}><Bell size={17} /><span><strong>Modo Foco (BETA)</strong><small>Desativa notificações da área de trabalho e sons de mensagem.</small></span><ChevronRight size={16} /></button>
+          </div>}
+        </div> : <button type="button" key={label} role="menuitem" onClick={onClose}><Icon size={16} /><span>{label}</span>{trailing === '!' && <b aria-label="Status invisível">!</b>}{trailing === 'chevron' && <ChevronRight size={16} />}</button>)}
+      </div>)}
     </div>
   )
 }
@@ -632,14 +870,16 @@ function SettingsView({ onClose }: { onClose: () => void }) {
 }
 
 export default function NativeApp() {
-  const [activeServer, setActiveServer] = useState('Início')
+  const [servers, setServers] = useState(nativeServers)
+  const [activeServer, setActiveServer] = useState(nativeServers[0].label)
+  const [createdServerName, setCreatedServerName] = useState<string | null>(null)
+  const [membersVisible, setMembersVisible] = useState(true)
   const [activeMenu, setActiveMenu] = useState('Amigos')
   const [filter, setFilter] = useState('Todos')
   const [query, setQuery] = useState('')
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null)
   const [activeDm, setActiveDm] = useState<string | null>(null)
   const [directMessageOrder, setDirectMessageOrder] = useState(directMessages)
-  const [muted, setMuted] = useState(false)
   const [showAddFriend, setShowAddFriend] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -648,6 +888,28 @@ export default function NativeApp() {
   const [profileModalTab, setProfileModalTab] = useState<ProfileTab>('Atividade')
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
+  const [serverModal, setServerModal] = useState<'create' | 'join' | 'template' | null>(null)
+
+  const createServer = (name: string) => {
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'SV'
+    const server = { label: name, initials, tone: 'violet' as const }
+    setServers((current) => [server, ...current.filter((item) => item.label !== name)])
+    setActiveServer(name)
+    setCreatedServerName(name)
+    setMembersVisible(true)
+    setServerModal(null)
+  }
+
+  const joinServer = (link: string) => {
+    const inviteName = link.split('/').filter(Boolean).pop() || 'Servidor convidado'
+    const name = `Servidor ${inviteName}`
+    const server = { label: name, initials: 'SV', tone: 'violet' as const }
+    setServers((current) => [server, ...current.filter((item) => item.label !== name)])
+    setActiveServer(name)
+    setCreatedServerName(name)
+    setMembersVisible(true)
+    setServerModal(null)
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -693,6 +955,7 @@ export default function NativeApp() {
   }, [filter, query])
 
   const openDirectMessage = (name: string) => {
+    setDirectMessageOrder((current) => current.includes(name) ? current : [name, ...current])
     setActiveDm(name)
     setActiveMenu('Amigos')
     setShowAddFriend(false)
@@ -710,19 +973,20 @@ export default function NativeApp() {
           <button className="native-window-control native-window-control--close" aria-label="Fechar" onClick={() => void getCurrentWindow().close()}><Circle size={13} fill="currentColor" strokeWidth={2} /></button>
         </div>
       </div>
-      <div className={`native-shell${activeMenu === 'Página do Nitro' ? ' native-shell--nitro' : ''}${settingsOpen ? ' native-shell--settings' : ''}`}>
+      <div className={`native-shell${activeMenu === 'Página do Nitro' ? ' native-shell--nitro' : ''}${settingsOpen ? ' native-shell--settings' : ''}${createdServerName && activeServer === createdServerName ? ' native-shell--server' : ''}${createdServerName && activeServer === createdServerName && !membersVisible ? ' native-shell--server-members-hidden' : ''}`}>
       <aside className="native-server-rail" aria-label="Navegação principal">
-        <div className="native-rail-logo" aria-label="POLCORD">P</div>
+        <button type="button" className="native-rail-logo" aria-label="Voltar para mensagens diretas" onClick={() => { setActiveServer(nativeServers[0].label); setActiveMenu('Amigos'); setActiveDm(null); setShowAddFriend(false); setSettingsOpen(false) }}>P</button>
         <div className="native-rail-separator" />
-        {serverButtons.map(({ label, icon, active }) => (
-          <IconButton key={label} label={label} icon={icon} active={activeServer === label || active} onClick={() => setActiveServer(label)} />
-        ))}
+        <div className="native-server-list" aria-label="Servidores">
+          {servers.map((server) => <button type="button" key={server.label} className={`native-server-button is-${server.tone}`} aria-label={server.label} title={server.label} onClick={() => setActiveServer(server.label)}>{server.initials}</button>)}
+        </div>
         <div className="native-rail-separator" />
-        <IconButton label="Adicionar servidor" icon={Plus} />
+        <IconButton label="Adicionar servidor" icon={Plus} onClick={() => setServerModal('create')} />
         <IconButton label="Explorar servidores" icon={Compass} />
         <div className="native-rail-spacer" />
       </aside>
 
+      {createdServerName && activeServer === createdServerName ? <NativeServerWorkspace serverName={createdServerName} membersVisible={membersVisible} onToggleMembers={() => setMembersVisible((visible) => !visible)} /> : <>
       <aside className="native-sidebar">
         <div className="native-sidebar-search">
           <div className="native-sidebar-search-field">
@@ -761,11 +1025,7 @@ export default function NativeApp() {
             <div className="native-user-copy"><strong>SUBLIME</strong><span>Invisível</span></div>
           </button>
           <div className="native-user-actions">
-            <button className={`native-dock-action${muted ? ' is-muted' : ''}`} aria-label={muted ? 'Ativar microfone' : 'Silenciar microfone'} onClick={() => setMuted(!muted)}>
-              {muted ? <MicOff size={17} /> : <Mic size={17} />}
-            </button>
             <button className="native-dock-action" aria-label="Configurações de áudio"><ChevronDown size={16} /></button>
-            <button className="native-dock-action" aria-label="Desativar som"><Headphones size={17} /></button>
             <button className={`native-dock-action${settingsOpen ? ' is-active' : ''}`} aria-label="Configurações" onClick={() => { setProfileMenuOpen(false); setSettingsOpen(true); setActiveDm(null); setProfileModalContact(null); setShowAddFriend(false) }}><Settings size={18} /></button>
           </div>
         </div>
@@ -835,8 +1095,12 @@ export default function NativeApp() {
           ))}
         </div>
       </aside>)}
+      </>}
       </div>
-      {profileModalContact && <DirectProfileModal contact={profileModalContact} initialTab={profileModalTab} onClose={() => setProfileModalContact(null)} />}
+      {profileModalContact && <DirectProfileModal contact={profileModalContact} initialTab={profileModalTab} onClose={() => setProfileModalContact(null)} onOpenConversation={openDirectMessage} />}
+      {serverModal === 'create' && <NativeServerCreateModal onClose={() => setServerModal(null)} onMoreOptions={() => setServerModal('join')} onCreate={createServer} />}
+      {serverModal === 'join' && <NativeServerJoinModal mode="join" onClose={() => setServerModal(null)} onBack={() => setServerModal('create')} onOpenTemplate={() => setServerModal('template')} onJoin={joinServer} />}
+      {serverModal === 'template' && <NativeServerJoinModal mode="template" onClose={() => setServerModal(null)} onBack={() => setServerModal('join')} onOpenTemplate={() => setServerModal('template')} onJoin={joinServer} />}
     </div>
   )
 }

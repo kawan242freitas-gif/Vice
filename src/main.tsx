@@ -11,6 +11,26 @@ import './cinema-channel.css'
 import './light-theme.css'
 import './mobile.css'
 
+// Recupera automaticamente chunks antigos quando o servidor local foi recompilado.
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault()
+  try {
+    const key = 'polcord:chunk-reload-at'
+    const lastReload = Number(sessionStorage.getItem(key) || 0)
+    const now = Date.now()
+    if (now - lastReload < 30_000) {
+      sessionStorage.removeItem(key)
+      return
+    }
+    sessionStorage.setItem(key, String(now))
+    const url = new URL(window.location.href)
+    url.searchParams.set('_polcord_reload', String(now))
+    window.location.replace(url.toString())
+  } catch {
+    window.location.reload()
+  }
+})
+
 window.__POLCORD_SPOTIFY_CLIENT_ID = String(import.meta.env.VITE_SPOTIFY_CLIENT_ID || '').trim()
 
 try {

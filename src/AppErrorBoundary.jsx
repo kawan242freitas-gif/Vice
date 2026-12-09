@@ -10,6 +10,23 @@ export default class AppErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('Vision X: erro de renderização', error, info)
+    if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(String(error?.message || ''))) {
+      try {
+        const key = 'polcord:chunk-reload-at'
+        const lastReload = Number(sessionStorage.getItem(key) || 0)
+        const now = Date.now()
+        if (now - lastReload >= 30_000) {
+          sessionStorage.setItem(key, String(now))
+          const url = new URL(window.location.href)
+          url.searchParams.set('_polcord_reload', String(now))
+          window.location.replace(url.toString())
+        } else {
+          sessionStorage.removeItem(key)
+        }
+      } catch {
+        window.location.reload()
+      }
+    }
   }
 
   render() {
